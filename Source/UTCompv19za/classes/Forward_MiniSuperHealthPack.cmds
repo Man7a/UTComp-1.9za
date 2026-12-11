@@ -1,0 +1,4 @@
+OBJ LOAD FILE=Textures/minimegatex.utx PACKAGE=UTCompv19za
+OBJ LOAD FILE=StaticMeshes/MiniSuperHealth.usx PACKAGE=UTCompv19za
+POKE StaticMesh UTCompv19za.MiniSuperHealth Materials ((EnableCollision=True,Material=FinalBlend'UTCompv19za.MiniMegaTex'),(EnableCollision=False,Material=Shader'XGameShaders.Trans.TransRing'),(EnableCollision=False,Material=Shader'XGameShaders.Trans.TransRing'))
+

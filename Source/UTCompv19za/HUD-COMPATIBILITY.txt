@@ -1,0 +1,6 @@
+Weapon-bar compatibility adjustment for UT2004 client 3374 / server 3369.
+Legacy foxWSFix widget defaults must not override the newer engine defaults.
+Moved the legacy icon pivots and vehicle-widget offsets into the 3369-only draw path.
+Related upstream finding: https://github.com/zenakuten/WSUTComp/commit/0ffdaefe0a9b5658a52f1c6c86051e0ccaab38d7
+The adjustment here retains integrated 3369 widescreen support.
+Live 3374 client confirmation remains pending.

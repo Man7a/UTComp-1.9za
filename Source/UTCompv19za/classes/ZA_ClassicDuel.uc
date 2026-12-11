@@ -1,0 +1,113 @@
+class ZA_ClassicDuel extends xDeathMatch;
+
+event InitGame(string Options,out string Error)
+{
+    Super.InitGame(Options,Error);
+    MaxPlayers=2;
+    MinPlayers=Min(2,MinPlayers);
+    AddMutator("UTCompv19za.MutUTComp");
+}
+function ZA_PlayerQueue GetPlayerQueue()
+{
+    local ZA_PlayerQueue Q;
+    foreach DynamicActors(class'ZA_PlayerQueue',Q) break;
+    return Q;
+}
+
+function bool ShouldAutoSpectate()
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    return bGameEnded || (Q!=None && Q.TravelPlayers.Length>0) || NumPlayers>=MaxPlayers || (Q!=None && Q.PlayingCount()>=MaxPlayers) || (GameReplicationInfo!=None && GameReplicationInfo.bMatchHasBegun && !InWarmup());
+}
+
+function bool AtCapacity(bool bSpectator)
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    // Reserved players connect as spectators until PostLogin confirms their seat.
+    if(Level.NetMode!=NM_Standalone && Q!=None && Q.TravelPlayers.Length>0)
+        return NumSpectators >= MaxSpectators + Q.TravelPlayers.Length;
+    if(!bSpectator && ShouldAutoSpectate())
+        return Super.AtCapacity(true);
+    return Super.AtCapacity(bSpectator);
+}
+
+event PostLogin(PlayerController NewPlayer)
+{
+    local ZA_PlayerQueue Q;
+    Super.PostLogin(NewPlayer);
+    Q=GetPlayerQueue();
+    if(Q!=None) Q.OnDuelLogin(NewPlayer);
+}
+
+function bool AllowBecomeActivePlayer(PlayerController P)
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    if(Q!=None)
+    {
+        if(Q.MayJoinNow(P)) return true;
+        Q.RequestJoin(P);
+        return false;
+    }
+    return Super.AllowBecomeActivePlayer(P);
+}
+
+function bool BecomeSpectator(PlayerController P)
+{
+    local ZA_PlayerQueue Q;
+
+    Q=GetPlayerQueue();
+
+    if(Q!=None && Q.bPromoting && P.PlayerReplicationInfo!=None && !P.PlayerReplicationInfo.bOnlySpectator)
+    {
+        P.PlayerReplicationInfo.bOnlySpectator=true;
+        NumSpectators++;
+        NumPlayers=Max(0,NumPlayers-1);
+        return true;
+    }
+    return Super.BecomeSpectator(P);
+}
+
+function QueueSpectator(PlayerController P)
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    if(Q==None || Q.bPromoting) return;
+    Q.Enqueue(P);
+    Q.SyncStatus();
+    Q.TellQueuePosition(P);
+}
+
+function StartMatch()
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    if(Q!=None) Q.bFinishedDuel=false;
+    Super.StartMatch();
+}
+
+function RestartGame()
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    if(Q!=None && bGameEnded) Q.FinishDuel(PlayerReplicationInfo(GameReplicationInfo.Winner));
+    Super.RestartGame();
+}
+
+function bool InWarmup()
+{
+    local UTComp_Warmup W;
+    foreach DynamicActors(class'UTComp_Warmup', W)
+        if (W.bInWarmup || W.bWaitingOnRestart)
+            return true;
+    return false;
+}
+
+defaultproperties
+{
+    GameName="1v1 Duel"
+    MaxPlayers=2
+    MaxSpectators=16
+}

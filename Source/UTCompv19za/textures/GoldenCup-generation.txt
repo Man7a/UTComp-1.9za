@@ -1,0 +1,5 @@
+Generator: built-in image_gen tool. Created 6 November 2026.
+Source: GoldenCup-source.png. Imported game texture: GoldenCup.tga (64x64 RGBA, no mipmaps).
+Preparation: Lanczos downsample only; transparency retained.
+Prompt:
+Create a single small video-game HUD icon: a chunky golden victory trophy cup with two large curled handles, short stem, broad stepped pedestal. Front view, symmetrical, readable silhouette, centered, occupies 85% of square image. Early 2000s Unreal Tournament 2004 arena-shooter interface style: low-resolution pre-rendered metallic sprite, dark bronze edge shading, warm yellow-gold body, pale gold highlight on upper-left rim, simple broad shapes that remain legible downsampled to 32 pixels. No text, numbers, laurel, stars, circular badge, background, glow, or cast shadow outside trophy. Transparent background. This will be reduced to a 64x64 RGBA game texture and displayed about 28 pixels high.

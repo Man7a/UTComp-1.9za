@@ -1,0 +1,5 @@
+Embedded HUD corrections adapted from Manta's installed foxWSFix source.
+foxWSFix by Alex Strout: https://github.com/alexstrout/foxWSFix-UT2k4
+HUD scaling renderer by Azarael, as credited in the original source.
+Original Epic Games function notices are preserved in the adapter classes.
+No foxWSFix package dependency is required by these embedded HUD classes.
