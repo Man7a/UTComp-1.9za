@@ -16,8 +16,8 @@ Open README.txt in the install ZIP for server setup. [Source and build instructi
 
 - The original UTComp team included Aaron “Lotus” Everitt, Joël “dnx3” Moffatt, Anthony “ono” Pilger, and Adam “Heywood” Booth. [Original UTComp credits](https://ut2.weba.ru/.ut2004_files/Help/utcomp_readme.htm)
 - Lukas Bagaric (Deaod) and upstream contributors developed the UTComp 1.8c base. [Upstream source](https://github.com/Deaod/UTComp/tree/8c4a5dea8cd0273d26838ddecf6a2ca7013636ed)
-- Manta directed and playtested the 1.9za update. Mira (ChatGPT) helped implement and test the changes.
-- Ray (ChatGPT) generated the lobby artwork. The widescreen integration draws on Alex Strout’s foxWSFix and Azarael’s HUD scaling. [foxWSFix](https://github.com/alexstrout/foxWSFix-UT2k4)
+- Manta directed and playtested the 1.9za update. Mira helped implement and test the changes.
+- Ray generated the lobby artwork. The widescreen integration draws on Alex Strout’s foxWSFix and Azarael’s HUD scaling. [foxWSFix](https://github.com/alexstrout/foxWSFix-UT2k4)
 
 The UTComp code is distributed under GPLv3. The source includes the original license, foxWSFix terms, and third-party notices. Unreal Tournament and its original game content belong to their respective rights holders.
 
