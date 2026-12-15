@@ -1,3 +1,6 @@
+[Public]
+Object=(Class=Class,MetaClass=XInterface.GUIUserKeyBinding,Name=UTCompv19za.UTComp_MenuBind)
+
 [BS_xPlayer]
 WepStatNames[0]="Combo"
 WepStatNames[1]="I-Gib"
@@ -179,6 +182,8 @@ VolumeLabel.Caption="Hitsound Volume"
 [UTComp_Menu_Lobby]
 AcceptSwapControl.Caption="Accept swap"
 AdminSwapControl.Caption="Swap selected"
+AutoReadyControl.Caption="Auto Ready Off"
+AutoReadyControl.Hint="Automatically ready up once per warmup. Not Ready cancels it for that warmup."
 BlueLabelControl.Caption="BLUE TEAM"
 CancelSwapControl.Caption="Decline / cancel"
 ForceStartControl.Caption="Force start"
@@ -213,24 +218,34 @@ ShellSectionControl.Caption="PLAYER SETTINGS"
 
 [UTComp_Menu_Miscellaneous]
 AdrenButton.Caption="Disable Adrenaline Combos"
+DodgeHelpCommand.Caption="set input Shift UTCompDodge"
+DodgeHelpForward.Caption="Tap alone to go forward or"
+DodgeHelpIntro.Caption="Open the console and enter"
+DodgeHelpKey.Caption="Replace Shift with your key."
+DodgeHelpTitle.Caption="Dodge Key"
+DodgeHelpUse.Caption="Hold a direction while tapping."
+DodgeHelpVote.Caption="Requires Dodge Button."
+DodgeHelpWall.Caption="dodge off a nearby wall."
 FootCheck.Caption="Play own footstep sounds."
 GenericLabel.Caption="Generic UT2004 Settings"
 HudColorCheck.Caption="Match Hud Color To Skins"
 InfoLabel.Caption="Adrenaline Combos"
-NetUpdateRate.Caption="Desired Network Update Rate"
+NetUpdateRate.Caption="Network update rate"
 NewNetCheck.Caption="Enable Enhanced Netcode"
 NewNetLabel.Caption="Net Code"
-PickupCheck.Caption="Show pickup stats on scoreboard."
-ScoreboardCheck.Caption="Use UTComp enhanced scoreboard."
+PickupCheck.Caption="Show pickup stats"
+RestoreButtonControl.Caption="Restore defaults"
+RestoreTitleControl.Caption="Restore one section"
+ScoreboardCheck.Caption="Use UTComp scoreboard"
 ScoreboardLabel.Caption="Scoreboard"
-StatsCheck.Caption="Show weapon stats on scoreboard."
+StatsCheck.Caption="Show weapon stats"
 UseEyeHeightAlgoCheck.Caption="Use New EyeHeight Algorithm"
 
 [UTComp_Menu_PlayerQueue]
 CancelQueueButton.Caption="Cancel my queue / swap-out request"
 ExplainLabel.Caption="Golden Frag Duel and 2v2 Aim Arena player slots"
 JoinQueueButton.Caption="Join queue"
-OutQueueButton.Caption="Player: offer my slot after this fight"
+OutQueueButton.Caption="Offer my slot after this fight"
 SwitchAimTeamButton.Caption="Team lobby (Aim Arena)"
 TimingLabel.Caption="Swaps happen after a round in Aim Arena, or a match in Duel."
 
@@ -278,7 +293,7 @@ UTComp_SettingsButton.Caption="UTComp server settings"
 AdrenCheck.Caption="Adren"
 AdvancedOptionsCheck.Caption="Advanced Options"
 AirborneBalanceCheck.Caption="Weapon Balance"
-AirborneBalanceCheck.Hint="Shock beam: no ground push. Link beam: no ground push, 300 airborne push. Applies after the match vote passes."
+AirborneBalanceCheck.Hint="Shock and Link beams lose ground push. Link beam keeps 300 airborne push. Link bolts fizzle enemy Shock Cores within twice the normal hit radius and keep going."
 AllMapsControl.Caption="All maps"
 ChangeMapButton.Caption="Call Vote"
 DDCheck.Caption="DD"
@@ -308,6 +323,9 @@ quickrestartButton.Caption="Restart Current Map"
 
 [UTComp_Menu_Voting_Settings]
 DemnoHeadingLabel.Caption="These settings require a map reload to take effect"
+DodgeButtonLabel.Caption="Dodge Button"
+DodgeVoteButton.Caption="Call Vote"
+DodgeVoteButton.Hint="Vote to toggle the Dodge button. See Miscellaneous in the F5 menu for the console bind."
 ForwardButton.Caption="Call Vote"
 ForwardLabel.Caption="Forward Mode"
 HitsoundsButton.Caption="Call Vote"
@@ -339,6 +357,3 @@ FontArrayNames[8]="Engine.DefaultFont"
 [ZA_ClassicDuel]
 GameName="1v1 Duel"
 
-
-[Public]
-Object=(Class=Class,MetaClass=XInterface.GUIUserKeyBinding,Name=UTCompv19za.UTComp_MenuBind)

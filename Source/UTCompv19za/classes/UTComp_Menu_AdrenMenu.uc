@@ -25,7 +25,7 @@ function InternalOnChange( GUIComponent C )
     switch(C)
     {
         case ch_booster: Settings.bDisableBooster=!ch_booster.IsChecked(); break;
-        case ch_invis:  Settings.bDisableInvis=!ch_Invis.IsChecked();
+        case ch_invis:  Settings.bDisableInvis=!ch_Invis.IsChecked(); break;
         case ch_speed:  Settings.bDisableSpeed=!ch_Speed.IsChecked(); break;
         case ch_berserk: Settings.bDisableberserk=!ch_Berserk.IsChecked(); break;
     }

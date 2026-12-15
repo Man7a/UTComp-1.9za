@@ -106,7 +106,7 @@ function RefreshProposal(GUIComponent Sender)
     if(CycleInfo!=None && (LoadedCycle!=CycleInfo.GetActiveMapCycle() || DraftOwner!=BS_xPlayer(PlayerOwner()).UTCompPRI)) RefreshMapList();
     Pick=lb_MapList.List.SelectedText();
     Index=FindName(DraftMaps,Pick);
-    Rotation.Caption="Cycle (" $ DraftMaps.Length $ ")";
+    Rotation.Caption="Cycle " $ DraftMaps.Length $ "/15";
     ZA_MenuNavButton(AllMaps).bSelected=MapView==0;
     ZA_MenuNavButton(Favorites).bSelected=MapView==1;
     ZA_MenuNavButton(Rotation).bSelected=MapView==2;
@@ -114,6 +114,7 @@ function RefreshProposal(GUIComponent Sender)
     if(Settings!=None && FindName(Settings.FavoriteMaps,Pick)>=0) FavoriteMap.Caption="Unfavorite";
     QueueMap.Caption="Add to cycle";
     if(Index>=0) QueueMap.Caption="Remove";
+    else if(DraftMaps.Length>=15) QueueMap.Caption="Cycle full";
     SetControlEnabled(FavoriteMap,Pick!="" && Settings!=None);
     SetControlEnabled(QueueMap,Pick!="" && (Index>=0 || DraftMaps.Length<class'UTComp_VotingHandler'.static.MapCycleLimit()));
     SetControlEnabled(MoveUp,Index>0);
@@ -123,9 +124,13 @@ function RefreshProposal(GUIComponent Sender)
     l_MapName.Caption="Map name";
     if(DraftMaps.Length>0) l_MapName.Caption="Map selection";
     VoteSummary.Caption=co_GameTypeList.GetText() $ "  /  " $ FirstMap();
-    RulesSummary.Caption=ne_TimeLimit.Value $ " min  /  Weapon Balance " $ Air;
-    if(DraftMaps.Length>0) RulesSummary.Caption $= "  /  " $ DraftMaps.Length $ " in cycle";
-    SetControlEnabled(bu_ChangeMap,FirstMap()!="");
+    RulesSummary.Caption=ne_NumPlayers.Value $ " players  /  " $ ne_TimeLimit.Value $ " min";
+    if(int(ne_TimeLimit.Value)==0) RulesSummary.Caption=ne_NumPlayers.Value $ " players  /  Unlimited";
+    if(int(ne_GoalScore.Value)>0) RulesSummary.Caption $= "  /  " $ ne_GoalScore.Value $ " to win";
+    RulesSummary.Caption $= "  /  Balance " $ Air;
+    if(Len(Proposal())-Len(FirstMap())-1>900)
+        RulesSummary.Caption="Map names exceed 900 characters. Remove a map.";
+    SetControlEnabled(bu_ChangeMap,FirstMap()!="" && Len(Proposal())-Len(FirstMap())-1<=900);
 }
 
 function ChangeMapView(int View)
@@ -433,7 +438,8 @@ function bool ClickMatchControl(GUIComponent Sender, UTComp_ServerReplicationInf
     }
     switch (Sender)
     {
-        case bu_ChangeMap:    ne_NumPlayers.SetValue(Min(int(ne_NumPlayers.Value), RepInfo.ServerMaxPlayers));
+        case bu_ChangeMap:    if(RepInfo==None || FirstMap()=="" || Len(Proposal())-Len(FirstMap())-1>900) return true;
+                              ne_NumPlayers.SetValue(Min(int(ne_NumPlayers.Value), RepInfo.ServerMaxPlayers));
                               if(DraftMaps.Length>0)
                                   BS_xPlayer(PlayerOwner()).CallCycleVote(co_GameTypeList.GetIndex(),DraftMaps,int(ne_NumPlayers.Value),ConstructMapTravelText());
                               else

@@ -2,6 +2,33 @@
 
 Custom UT2004 build for Manta. Package: `UTCompv19za`.
 
+## December 15, 2026 stability update
+
+- Network 1v1 and Golden Frag warmups wait for two players. If one leaves
+  during the countdown, warmup resumes. Solo offline practice stays available.
+- During duel map changes, returning players have up to 45 seconds to reclaim
+  their places. A unique player ID can survive a name change. Players sharing
+  an ID on a LAN should keep their names unchanged during travel.
+- In F5, open **Match lobby** and **Queue / substitutions** to see who is
+  playing, who is next and who is watching. Automatic duel rotation no longer
+  saves spectating as the default for future sessions.
+- Two separate pairs can request swaps at once in Aim Arena. Each recipient
+  can accept or decline in F5. Auto Ready reapplies after team changes unless
+  you chose Not Ready for the current warmup.
+- With Keep teams enabled, Aim Arena allows up to 45 seconds for the rest of a
+  returning group to reconnect. If a team empties between rounds, the next
+  round waits for someone to fill it. A queued replacement can take the slot.
+- After elimination, the automatic first-person camera follows your teammate's
+  turns. F4 still switches spectator perspective.
+- The lobby shows the next map in an approved cycle. The voting page lists
+  the proposed rules and maps. Cycles allow up to 15 distinct maps and 900
+  characters in the comma-separated list.
+- Open **Miscellaneous** to restore one settings group. Choose a group,
+  click **Restore defaults**, then **Confirm reset** within five seconds.
+  This leaves your key bindings, saved crosshairs, names and favorites alone.
+- The scoreboard and demo naming code tolerate a partially loaded roster
+  during map changes.
+
 ## Playtest update
 
 Older UTComp crosshair references load automatically from the existing
@@ -139,7 +166,7 @@ Changes in this build:
 
 - Golden Frag Duel added beside ordinary 1v1 in UTComp's game-type vote menu.
 - 2v2 Aim Arena added with two lives per player per round and a full loadout.
-- Automatic spectator entry and a Players / Queue menu for the two custom modes.
+- Automatic spectator entry and a Queue / substitutions menu for the two custom modes.
 - Weapon Balance checkbox added to that menu's Advanced Options.
 - Server hit sounds default to Everywhere (mode 2). The lightweight damage-notify
   path now respects mode 2 when a victim is out of sight.
@@ -279,7 +306,7 @@ maps; it does not include Diabotical maps or automatic rotation among sub-arenas
   wins by default; the menu's Goal Score control becomes **Rounds to Win**.
 - Six-second weapon lock at round start; inherited Clan Arena time control
   defaults to two-minute rounds and health drain in overtime.
-- Team changes use **Players / Queue > Switch team** or UT's usual controls.
+- Team changes use **F5 > Match lobby** or UT's usual controls.
   A full team cannot accept a third player. During a round, switching consumes
   the switching player's remaining lives and they return next round.
 - Weapon Balance can be ticked or unticked for this mode too.
@@ -294,9 +321,9 @@ When a duel ends with a waiting spectator, the winner stays and the first queued
 
 ## Favorites and map cycles
 
-Under F5, open Voting and Game mode & match settings. Save personal bookmarks with Favorite. Use Add to cycle to propose up to eight different maps for the selected mode. In Cycle, select a map and use Earlier or Later to order it. The first map starts when the vote passes. Each completed match advances the cycle, wrapping to the first map. Gametype choices that use the same maps share an ordered draft. Switching to a different map prefix shows its own draft. Reopening F5 during the match restores your edits, and each new map starts with the approved cycle. Remove all entries and pass a match-settings vote to return to normal rotation. A map-only vote for a cycle member jumps there and keeps the order. Voting for a map outside the cycle ends it. Weapon Balance uses the existing `AirborneBalance` URL option and `bUseAirborneBalance` configuration key.
+Under F5, open Voting and Game mode & match settings. Save personal bookmarks with Favorite. Use Add to cycle to propose up to fifteen different maps for the selected mode. In Cycle, select a map and use Earlier or Later to order it. The first map starts when the vote passes. Each completed match advances the cycle, wrapping to the first map. Gametype choices that use the same maps share an ordered draft. Switching to a different map prefix shows its own draft. Reopening F5 during the match restores your edits, and each new map starts with the approved cycle. Remove all entries and pass a match-settings vote to return to normal rotation. A map-only vote for a cycle member jumps there and keeps the order. Voting for a map outside the cycle ends it. Weapon Balance uses the existing `AirborneBalance` URL option and `bUseAirborneBalance` configuration key.
 
-## Validation and limits
+## Earlier validation and limits
 
 Compiled against UT2004 build 3369 with zero compiler errors/warnings.
 The local build passed 38 dedicated-server lobby checks and 10 Golden Frag clock checks.

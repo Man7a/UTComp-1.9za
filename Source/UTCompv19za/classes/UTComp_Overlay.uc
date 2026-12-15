@@ -274,13 +274,26 @@ function float GetBlueBoxPositionY()
 function DrawMatchPrompt(Canvas C)
 {
     local string Message;
+    local ZA_AimLobby Aim;
+    local int Pair;
     local float W,H,X,Y,OldX,OldY;
     local Font OldFont;
     local Color OldColor;
     local byte OldStyle;
 
     if(PC.PlayerReplicationInfo==None) return;
-    if(PC.PlayerReplicationInfo.bOnlySpectator)
+    if(PC.uWarmup!=None && PC.uWarmup.bInWarmup && PC.GameReplicationInfo!=None && PC.GameReplicationInfo.bTeamGame)
+        foreach PC.DynamicActors(class'ZA_AimLobby',Aim) break;
+    Pair=-1;
+    if(Aim!=None) Pair=Aim.RequestFor(PC.PlayerReplicationInfo.PlayerID);
+    if(Pair>=0 && Aim.RequestToID[Pair]==PC.PlayerReplicationInfo.PlayerID)
+    {
+        if(ReadyKey=="") ReadyKey=class'GameInfo'.static.GetKeyBindName("MyMenu",PC);
+        if(ReadyKey~="MyMenu") ReadyKey="F5";
+        Message=Left(Aim.RequestFromName[Pair],14) $ " requests a swap  /  " $ ReadyKey $ " to accept or decline  /  " $ Aim.SecondsLeft[Pair] $ "s";
+        Y=C.ClipY*0.60;
+    }
+    else if(PC.PlayerReplicationInfo.bOnlySpectator)
     {
         if(PC.Level.TimeSeconds>=PC.SpectatorHintUntil) return;
         if(CameraKey=="")
@@ -375,6 +388,8 @@ function PostRender( canvas Canvas )
 
    if(ViewPortOwner.Actor.Level.TimeSeconds<OnJoinMessageDrawTime)
    {
+      if(PC.uWarmup!=None && PC.uWarmup.bWaitingForOpponent)
+          currentY=FMax(currentY,Canvas.ClipY*0.21);
       DrawWelcomeBanner(Canvas);
       return;
    }

@@ -5,6 +5,8 @@ class UTComp_Warmup extends ReplicationInfo;
 var bool bInWarmup;
 var bool bInFinalCountdown;
 var int WarmupSequence;
+var bool bWaitingForOpponent;
+var int ReconnectSeconds;
 var int iFinalCountDown;
 var int iWarmupTime; //0=unlimited, #=time in seconds
 var int iWarmupTimeRemaining;
@@ -51,6 +53,7 @@ function InitializeWarmup()
 
     bInWarmup=True;
     WarmupSequence++;
+    bWaitingForOpponent=false;
     bInFinalCountDown=False;
     iFinalCountDown=0;
     SetTimer(1.0, True);
@@ -206,8 +209,27 @@ function UpdateReadyReminder()
     }
 }
 
+function bool WaitingForDuelSpawn()
+{
+    local Controller C;
+    for(C=Level.ControllerList;C!=None;C=C.NextController)
+        if(PlayerController(C)!=None && !C.bDeleteMe && C.bIsPlayer && C.PlayerReplicationInfo!=None &&
+           !C.PlayerReplicationInfo.bOnlySpectator && C.Pawn==None && !C.IsInState('Dead'))
+        {
+            // A late arrival can remain in the stock click-to-spawn state
+            // forever. Only start an admitted player, never a spectator.
+            if(!Level.Game.bWaitingToStartMatch && C.IsInState('PlayerWaiting') && !C.PlayerReplicationInfo.bOutOfLives)
+                PlayerController(C).ServerRestartPlayer();
+            return true;
+        }
+    return false;
+}
+
 function Timer()
 {
+    local ZA_PlayerQueue Q;
+    local UTComp_AimArenaDoubles Arena;
+    Arena=UTComp_AimArenaDoubles(Level.Game);
     UpdateReadyReminder();
     if(bWaitingOnRestart)
     {
@@ -215,6 +237,11 @@ function Timer()
         RestartWaitTime--;
         if(RestartWaitTime <=0)
         {
+            if(Arena!=None && !Arena.PrepareNextRound())
+            {
+                RestartWaitTime=1;
+                return;
+            }
             SoftArenaRestart();
             bWaitingOnRestart=False;
         }
@@ -229,6 +256,26 @@ function Timer()
     {
         UTComp_AimArenaDoubles(Level.Game).UpdateLobbyWarmup();
         return;
+    }
+    if(ZA_ClassicDuel(Level.Game)!=None && Level.NetMode!=NM_Standalone)
+    {
+        Q=ZA_ClassicDuel(Level.Game).GetPlayerQueue();
+        ReconnectSeconds=0;
+        if(Q!=None && Q.TravelPlayers.Length>0) ReconnectSeconds=Max(0,Ceil(Q.ReservationEnd-Level.TimeSeconds));
+        bWaitingForOpponent=Q==None || (!bInFinalCountDown && WaitingForDuelSpawn()) ||
+            (Q.PlayingCount()<2 && (!bInFinalCountDown || Q.PlayingCount()+SavedBots<2 || GetNumClients()==0));
+        if(bWaitingForOpponent)
+        {
+            if(bInFinalCountdown)
+            {
+                CancelAimCountdown();
+                if(SavedBots>0) DeathMatch(Level.Game).AddBots(SavedBots);
+                SavedBots=0;
+            }
+            ResetKills();
+            ResetCore();
+            return;
+        }
     }
     if(bInFinalCountDown)
         WarmupFinalization(iFinalCountDown);
@@ -845,7 +892,7 @@ function bool PlayerIsReady(Controller C)
 replication
 {
     reliable if(Role==Role_Authority)
-        bInWarmup,iWarmupTimeRemaining,bInFinalCountDown,WarmupSequence;
+        bInWarmup,iWarmupTimeRemaining,bInFinalCountDown,WarmupSequence,bWaitingForOpponent,ReconnectSeconds;
 }
 
 defaultproperties

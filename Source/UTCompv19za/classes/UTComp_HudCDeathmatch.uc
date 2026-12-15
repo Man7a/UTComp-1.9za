@@ -190,12 +190,19 @@ simulated function OldDrawCrosshair(Canvas C)
 	DrawEnemyName(C);
 }
 
+simulated function bool ShowOpponentWait()
+{
+    local BS_xPlayer P;
+    P=BS_xPlayer(PlayerOwner);
+    return P!=None && P.uWarmup!=None && P.uWarmup.bInWarmup && P.uWarmup.bWaitingForOpponent;
+}
+
 simulated function UpdateRankAndSpread(Canvas C)
 {
     local ZA_GoldenInfo Golden;
     local float Shift,ScoreY,RankY,SpreadY,BackgroundY;
     foreach DynamicActors(class'ZA_GoldenInfo',Golden) break;
-    if(Golden==None || Golden.bWarmup || C.ClipY<=0)
+    if(C.ClipY<=0 || ((Golden==None || Golden.bWarmup) && !ShowOpponentWait()))
     {
         Super.UpdateRankAndSpread(C);
         return;
@@ -286,7 +293,9 @@ simulated function DrawTimer(Canvas C)
 
 	DrawNumericTileWidget( C, TimerMinutes, DigitsBig);
 	DrawNumericTileWidget( C, TimerSeconds, DigitsBig);
-    if(Golden!=None && !Golden.bWarmup)
+    if(ShowOpponentWait())
+        DrawClockCaption(C,"WAITING FOR OPPONENT",GoldenTimerRowHeight());
+    else if(Golden!=None && !Golden.bWarmup)
     {
         DrawGoldenTimer(C,Golden);
         DrawClockCaption(C,"ITEM CLOCK",0);
@@ -390,6 +399,13 @@ simulated function DrawClockCaption(Canvas C,string Caption,float RowOffset)
     Y=TimerMinutes.PosY*C.ClipY+TimerMinutes.OffsetY*TimerMinutes.TextureScale*
         ResScaleY*HudScale+RowOffset-H*0.5;
     C.Style=ERenderStyle.STY_Alpha;
+    if(Caption=="WAITING FOR OPPONENT")
+    {
+        X=FMax(6,C.ClipX*0.007);
+        C.SetDrawColor(6,18,29,210);
+        C.SetPos(X-4,Y-3);
+        C.DrawTile(Texture'Engine.WhiteSquareTexture',W+8,H+6,0,0,1,1);
+    }
     if(RowOffset==0) C.DrawColor=class'Canvas'.static.MakeColor(180,180,180,255);
     else C.DrawColor=class'Canvas'.static.MakeColor(255,205,100,255);
     C.SetPos(X,Y); C.DrawText(Caption,false);

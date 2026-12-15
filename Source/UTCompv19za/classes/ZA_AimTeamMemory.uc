@@ -5,6 +5,7 @@ struct SavedTeam
 {
     var string PlayerKey;
     var byte Team;
+    var string LastName;
 };
 var config bool bKeepTeams;
 var config array<SavedTeam> Roster;
@@ -17,12 +18,18 @@ function Store()
     SaveConfig();
 }
 
-function int FindTeam(string Key)
+function int FindTeam(string Key,optional string PlayerName)
 {
-    local int I;
+    local int I,Matches,Team;
     if(!bKeepTeams || Key=="") return -1;
     for(I=0; I<Roster.Length; I++)
-        if(Roster[I].PlayerKey==Key) return Roster[I].Team;
+        if(Roster[I].PlayerKey==Key)
+        {
+            if(PlayerName!="" && Roster[I].LastName~=PlayerName) return Roster[I].Team;
+            Team=Roster[I].Team;
+            Matches++;
+        }
+    if(Matches==1) return Team;
     return -1;
 }
 

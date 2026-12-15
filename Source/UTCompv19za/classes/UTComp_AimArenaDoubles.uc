@@ -1,7 +1,8 @@
 // Diabotical-inspired 2v2 Aim Arena on UT2004 DM maps.
 class UTComp_AimArenaDoubles extends UTComp_ClanArena;
 
-var bool bChangingAimTeam;
+var bool bChangingAimTeam,bWaitingForSide;
+var float RestoreDeadline;
 var bool bHadRedTeam,bHadBlueTeam;
 var float TeamCheckTime;
 var ZA_AimLobby Lobby;
@@ -15,6 +16,7 @@ var array<PlayerController> PendingTeamRestores;
 function PostBeginPlay()
 {
     Super.PostBeginPlay();
+    RestoreDeadline=Level.TimeSeconds+45;
     Lobby=Spawn(class'ZA_AimLobby');
 }
 
@@ -40,11 +42,41 @@ function bool HasFullTeams()
     return TeamCount(0)==2 && TeamCount(1)==2;
 }
 
+function int ReturningPlayers()
+{
+    local int Expected;
+    local Controller C;
+    local bool HasReturn;
+    if(TeamMemory==None || !TeamMemory.bKeepTeams || Level.TimeSeconds>=RestoreDeadline || Level.NetMode==NM_Standalone) return 0;
+    Expected=Min(4,TeamMemory.Roster.Length);
+    if(Expected==0) return 0;
+    for(C=Level.ControllerList;C!=None;C=C.NextController)
+    {
+        if(PlayerController(C)==None || C.bDeleteMe || C.PlayerReplicationInfo==None || C.PlayerReplicationInfo.bOnlySpectator) continue;
+        Expected--;
+        if(!HasReturn && TeamMemory.FindTeam(PlayerController(C).GetPlayerIDHash(),C.PlayerReplicationInfo.PlayerName)>=0)
+            HasReturn=true;
+    }
+    // The saved roster can outlive the session. Do not hold a new group for it.
+    if(!HasReturn) return 0;
+    return Max(0,Expected);
+}
+
+function bool PrepareNextRound()
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    if(Q!=None) Q.ApplySwaps();
+    bWaitingForSide=Level.NetMode!=NM_Standalone && (TeamCount(0)==0 || TeamCount(1)==0);
+    if(bWaitingForSide && Lobby!=None) Lobby.Timer();
+    return !bWaitingForSide;
+}
+
 function bool LobbyReady()
 {
     local Controller C;
-    if(TeamCount(0)<1 || TeamCount(1)<1) return false;
-    if(Lobby!=None && Lobby.RequestFrom!=None) return false;
+    if(TeamCount(0)<1 || TeamCount(1)<1 || ReturningPlayers()>0) return false;
+    if(Lobby!=None && Lobby.HasRequests()) return false;
     for(C=Level.ControllerList; C!=None; C=C.NextController)
         if(C.bIsPlayer && C.PlayerReplicationInfo!=None && !C.PlayerReplicationInfo.bOnlySpectator && PlayerController(C)!=None && !uWarmup.PlayerIsReady(C))
             return false;
@@ -57,12 +89,12 @@ function ResetLobbyReadiness()
     local UTComp_PRI U;
     if(!LobbyIsOpen()) return;
     bLobbyForceStart=false;
-    if(Lobby!=None) Lobby.ClearRequest();
+    if(Lobby!=None) Lobby.PruneRequests();
     uWarmup.CancelAimCountdown();
     for(C=Level.ControllerList; C!=None; C=C.NextController)
     {
         U=class'UTComp_Util'.static.GetUTCompPRIFor(C);
-        if(U!=None) { U.bIsReady=false; U.NetUpdateTime=Level.TimeSeconds-1; }
+        if(U!=None) { U.bIsReady=false; U.ReadyRevision++; U.NetUpdateTime=Level.TimeSeconds-1; }
     }
 }
 
@@ -145,6 +177,7 @@ function SaveTeamRoster(optional bool bForTravel)
                     I=TeamMemory.Roster.Length;
                     TeamMemory.Roster.Length=I+1;
                     TeamMemory.Roster[I].PlayerKey=Key;
+                    TeamMemory.Roster[I].LastName=P.PlayerReplicationInfo.PlayerName;
                     TeamMemory.Roster[I].Team=P.GetTeamNum();
                 }
             }
@@ -188,7 +221,7 @@ event PostLogin(PlayerController NewPlayer)
         ResetLobbyReadiness();
     }
     if(NewPlayer.PlayerReplicationInfo!=None && NewPlayer.PlayerReplicationInfo.bOnlySpectator)
-        NewPlayer.ClientMessage("Watching this round. F5 > Players / Queue lets you request a slot for the next round.");
+        NewPlayer.ClientMessage("Watching this round. Open F5 > Queue / substitutions to request a slot.");
 }
 
 // The authenticated hash can arrive after Login/ChangeTeam on remote clients.
@@ -201,18 +234,18 @@ function RestoreJoiningTeams()
     for(I=PendingTeamRestores.Length-1;I>=0;I--)
     {
         P=PendingTeamRestores[I];
-        if(P==None || P.bDeleteMe) {PendingTeamRestores.Remove(I,1);continue;}
+        if(P==None || P.bDeleteMe || P.PlayerReplicationInfo==None || Level.TimeSeconds>RestoreDeadline) {PendingTeamRestores.Remove(I,1);continue;}
         Key=P.GetPlayerIDHash();
         if(Key=="") continue;
-        Team=TeamMemory.FindTeam(Key);
+        Team=TeamMemory.FindTeam(Key,P.PlayerReplicationInfo.PlayerName);
         if(LobbyIsOpen() && !P.PlayerReplicationInfo.bOnlySpectator && Team>=0 && P.GetTeamNum()!=Team)
         {
             if(TeamCount(Team)>=2)
             {
                 // Two reconnecting players may initially occupy one another's slots.
                 for(Other=Level.ControllerList;Other!=None;Other=Other.NextController)
-                    if(PlayerController(Other)!=None && Other!=P && Other.GetTeamNum()==Team &&
-                       TeamMemory.FindTeam(PlayerController(Other).GetPlayerIDHash())==P.GetTeamNum())
+                    if(PlayerController(Other)!=None && Other!=P && Other.PlayerReplicationInfo!=None && Other.GetTeamNum()==Team &&
+                       TeamMemory.FindTeam(PlayerController(Other).GetPlayerIDHash(),Other.PlayerReplicationInfo.PlayerName)==P.GetTeamNum())
                     {
                         SwapLobbyPlayers(P,Other);
                         break;
@@ -230,6 +263,7 @@ function RestoreJoiningTeams()
 function BeginLobbyWarmup()
 {
     bGameEnded=false;
+    bWaitingForSide=false;
     bGameInProgress=false;
     bRosterSavedForTravel=false;
     if(Lobby!=None) {Lobby.ClearRequest();Lobby.Timer();}
@@ -286,7 +320,7 @@ function StartMatch()
     local ZA_PlayerQueue Q;
     bGameInProgress=false;
     Q=GetPlayerQueue();
-    if(Q!=None) Q.ApplySwaps();
+    if(Q!=None && (uWarmup==None || !uWarmup.bWaitingOnRestart)) Q.ApplySwaps();
     for(C=Level.ControllerList; C!=None; C=C.NextController)
         if(C.PlayerReplicationInfo!=None && !C.PlayerReplicationInfo.bOnlySpectator)
         {
@@ -399,9 +433,9 @@ function bool ChangeTeam(Controller Other, int NewTeam, bool bNewTeam)
     OldTeam=Other.GetTeamNum();
     if(Other==LobbyJoinPlayer)
         NewTeam=LobbyJoinTeam;
-    else if(OldTeam>1 && TeamMemory!=None && PlayerController(Other)!=None)
+    else if(OldTeam>1 && TeamMemory!=None && PlayerController(Other)!=None && Level.TimeSeconds<RestoreDeadline)
     {
-        RememberedTeam=TeamMemory.FindTeam(PlayerController(Other).GetPlayerIDHash());
+        RememberedTeam=TeamMemory.FindTeam(PlayerController(Other).GetPlayerIDHash(),Other.PlayerReplicationInfo.PlayerName);
         if(RememberedTeam>=0 && TeamCount(RememberedTeam)<2) NewTeam=RememberedTeam;
     }
     if(NewTeam>1 || NewTeam<0)
@@ -416,7 +450,7 @@ function bool ChangeTeam(Controller Other, int NewTeam, bool bNewTeam)
     if(Count>=2)
     {
         if(PlayerController(Other)!=None)
-            PlayerController(Other).ClientMessage("That team has two players. F5 > Teams / Queue lets you request a direct swap before the match.");
+            PlayerController(Other).ClientMessage("Team full. Open F5 > Match lobby to request a swap before the match.");
         return false;
     }
     ActiveSwitch=bGameInProgress && uWarmup!=None && !uWarmup.bInWarmup;

@@ -1,8 +1,20 @@
 # UTComp 1.9za
 
-An unofficial community build based on [UTComp 1.8c](https://github.com/Deaod/UTComp) for Unreal Tournament 2004. Version 1.9za incorporates changes published on December 11, 2026.
+An unofficial community build based on [UTComp 1.8c](https://github.com/Deaod/UTComp) for Unreal Tournament 2004. The December 15, 2026 update keeps the UTComp 1.9za name and settings.
 
-[Download the install package and matching source](https://github.com/Man7a/UTComp-1.9za/releases/tag/v1.9za)
+[Download the install package and matching source](https://github.com/Man7a/UTComp-1.9za/releases/latest)
+
+## December 15 update
+
+- **Spectating.** After elimination in Aim Arena, the first-person camera follows your teammate’s turns automatically. F4 still changes perspective.
+- **Duel.** Warmup waits for two players and pauses if an opponent leaves during the countdown. Automatic rotation keeps the loser in line without making spectator mode permanent.
+- **Teams.** Two pairs can swap independently. Auto Ready responds to roster changes. Between rounds, an empty team can be filled from the queue. Returning players have up to 45 seconds to reconnect after map changes.
+- **F5.** See who is playing, queued or watching, preview the next map and review the proposed rules before voting. Under Miscellaneous, you can reset one settings group with confirmation.
+- **Stability.** Scoreboard and demo naming now handle partially loaded player lists during map changes.
+
+**Updating a server?** Stop the server, replace the three UTCompv19za files listed in README.txt and keep your UTComp19za.ini. Refresh the compressed package on your download redirect if you use one. Players with a manually installed copy should update it to match the server. Keep your personal UTComp.ini.
+
+## Other 1.9za features
 
 - **Auto Ready** in the F5 match lobby. Selecting **Not Ready** overrides it for the current warmup.
 - **Dodge Button** dodges forward from rest and can choose a nearby wall in midair. See **F5 → Miscellaneous** for the console bind.

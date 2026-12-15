@@ -2,17 +2,16 @@ class ZA_AimLobby extends ReplicationInfo;
 
 var UTComp_AimArenaDoubles Arena;
 var bool bOpen,bKeepTeams;
-var PlayerReplicationInfo RequestFrom,RequestTo;
-var float RequestExpires;
-var int SecondsLeft;
-var string Status;
-var int RequestFromID,RequestToID;
-var string RequestFromName,RequestToName;
+var PlayerReplicationInfo RequestFrom[2],RequestTo[2];
+var float RequestExpires[2];
+var int SecondsLeft[2],RequestFromID[2],RequestToID[2];
+var string RequestFromName[2],RequestToName[2],Status;
+var bool bWaitingForSide;
 
 replication
 {
     reliable if(Role==ROLE_Authority)
-        bOpen,bKeepTeams,RequestFromID,RequestToID,RequestFromName,RequestToName,Status,SecondsLeft;
+        bOpen,bKeepTeams,bWaitingForSide,RequestFromID,RequestToID,RequestFromName,RequestToName,Status,SecondsLeft;
 }
 
 function PostBeginPlay()
@@ -42,15 +41,46 @@ function Controller FindPlayer(int ID)
     return None;
 }
 
+simulated function int RequestFor(int PlayerID)
+{
+    local int I;
+    if(PlayerID>=0)
+        for(I=0;I<2;I++)
+            if(RequestFromID[I]==PlayerID || RequestToID[I]==PlayerID) return I;
+    return -1;
+}
+
+function bool HasRequests()
+{
+    return RequestFrom[0]!=None || RequestFrom[1]!=None;
+}
+
+function ClearPair(int I)
+{
+    RequestFromID[I]=-1; RequestToID[I]=-1;
+    RequestFromName[I]=""; RequestToName[I]="";
+    RequestFrom[I]=None; RequestTo[I]=None;
+    SecondsLeft[I]=0; RequestExpires[I]=0;
+    NetUpdateTime=Level.TimeSeconds-1;
+}
+
 function ClearRequest()
 {
-    RequestFromID=-1; RequestToID=-1;
-    RequestFromName="";RequestToName="";
-    RequestFrom=None;
-    RequestTo=None;
-    SecondsLeft=0;
-    RequestExpires=0;
-    NetUpdateTime=Level.TimeSeconds-1;
+    ClearPair(0);
+    ClearPair(1);
+}
+
+function PruneRequests()
+{
+    local int I;
+    for(I=0;I<2;I++)
+    {
+        if(RequestFromID[I]<0) continue;
+        if(!bOpen || RequestFrom[I]==None || RequestTo[I]==None || Level.TimeSeconds>=RequestExpires[I] ||
+           !Active(Controller(RequestFrom[I].Owner)) || !Active(Controller(RequestTo[I].Owner)) ||
+           RequestFrom[I].Team==RequestTo[I].Team) ClearPair(I);
+        else SecondsLeft[I]=Max(0,Ceil(RequestExpires[I]-Level.TimeSeconds));
+    }
 }
 
 function Timer()
@@ -59,12 +89,11 @@ function Timer()
     Arena.RestoreJoiningTeams();
     bOpen=Arena.LobbyIsOpen();
     bKeepTeams=Arena.TeamMemory.bKeepTeams;
-    if(RequestFrom!=None && (!bOpen || RequestTo==None || Level.TimeSeconds>=RequestExpires ||
-        !Active(Controller(RequestFrom.Owner)) || !Active(Controller(RequestTo.Owner)) || RequestFrom.Team==RequestTo.Team))
-        ClearRequest();
-    if(RequestFromID>=0 && RequestFrom==None) ClearRequest();
-    if(RequestFrom!=None) SecondsLeft=Max(0,Ceil(RequestExpires-Level.TimeSeconds));
-    if(!bOpen) Status="Match in progress - team setup opens in the next warmup.";
+    bWaitingForSide=Arena.bWaitingForSide;
+    PruneRequests();
+    if(bWaitingForSide) Status="Waiting for an opponent. Join the queue to fill the empty team.";
+    else if(!bOpen) Status="Match in progress - team setup opens in the next warmup.";
+    else if(Arena.ReturningPlayers()>0) Status="Reconnecting  /  " $ Arena.ReturningPlayers() $ " remaining  /  " $ Ceil(Arena.RestoreDeadline-Level.TimeSeconds) $ "s";
     else if(Arena.uWarmup.bInFinalCountdown) Status="Starting in " $ Arena.uWarmup.iFinalCountDown $ " - changes cancel the countdown.";
     else if(Arena.TeamCount(0)==0 || Arena.TeamCount(1)==0) Status="Join both teams to play. Each side needs at least one player.";
     else Status="Choose your teams, then everyone ready up. Uneven teams are allowed.";
@@ -74,7 +103,7 @@ function bool HandleCommand(string Command,PlayerController P)
 {
     local array<string> Parts;
     local Controller A,B;
-    local int Team;
+    local int Team,I,J;
     if(Left(Caps(Command),6)!="ZAAIM ") return false;
     if(P==None || P.PlayerReplicationInfo==None || Arena==None) return true;
     Timer(); // Expire stale requests before processing another command.
@@ -85,44 +114,53 @@ function bool HandleCommand(string Command,PlayerController P)
         P.ClientMessage("Team setup is available before the match. Use the playing queue for round-boundary substitutions.");
         return true;
     }
+    I=RequestFor(P.PlayerReplicationInfo.PlayerID);
     if(Parts[1] ~= "cancel")
     {
-        if(RequestFrom==P.PlayerReplicationInfo || RequestTo==P.PlayerReplicationInfo || IsHost(P)) ClearRequest();
+        if(I>=0) ClearPair(I);
+        else if(IsHost(P)) ClearRequest();
     }
     else if(Parts[1] ~= "accept")
     {
-        if(RequestTo==P.PlayerReplicationInfo && RequestFrom!=None && Level.TimeSeconds<RequestExpires)
+        if(I>=0 && RequestTo[I]==P.PlayerReplicationInfo &&
+            (Parts.Length==2 || int(Parts[2])==RequestFromID[I]))
         {
-            Arena.SwapLobbyPlayers(Controller(RequestFrom.Owner),P);
-            ClearRequest();
+            A=Controller(RequestFrom[I].Owner);
+            ClearPair(I);
+            if(!Arena.SwapLobbyPlayers(A,P)) P.ClientMessage("Teams changed. Please request the swap again.");
         }
     }
     else if(Parts[1] ~= "request" && Parts.Length==3)
     {
         B=FindPlayer(int(Parts[2]));
         if(!Active(P) || !Active(B) || B.GetTeamNum()==P.GetTeamNum()) return true;
-        if(RequestFrom==P.PlayerReplicationInfo) ClearRequest();
-        if(RequestTo==P.PlayerReplicationInfo && RequestFrom==B.PlayerReplicationInfo)
+        J=RequestFor(B.PlayerReplicationInfo.PlayerID);
+        if(I>=0 && RequestTo[I]==P.PlayerReplicationInfo && RequestFrom[I]==B.PlayerReplicationInfo)
         {
-            Arena.SwapLobbyPlayers(B,P); ClearRequest(); Timer(); return true;
+            ClearPair(I);
+            Arena.SwapLobbyPlayers(B,P); Timer(); return true;
         }
-        if(RequestFrom!=None)
+        if((I>=0 && RequestTo[I]==P.PlayerReplicationInfo) || (J>=0 && J!=I))
         {
-            P.ClientMessage("A swap is already pending. Accept, decline or wait for it to expire.");
+            P.ClientMessage("One of these players already has a swap pending.");
             return true;
         }
+        if(I>=0) ClearPair(I);
+        I=0;
+        if(RequestFrom[0]!=None) I=1;
+        if(RequestFrom[I]!=None) return true;
         if(PlayerController(B)==None) Arena.SwapLobbyPlayers(P,B);
         else
         {
-            RequestFrom=P.PlayerReplicationInfo;
-            RequestTo=B.PlayerReplicationInfo;
-            RequestFromID=RequestFrom.PlayerID; RequestToID=RequestTo.PlayerID;
-            RequestFromName=RequestFrom.PlayerName; RequestToName=RequestTo.PlayerName;
-            RequestExpires=Level.TimeSeconds+30;
+            RequestFrom[I]=P.PlayerReplicationInfo;
+            RequestTo[I]=B.PlayerReplicationInfo;
+            RequestFromID[I]=RequestFrom[I].PlayerID; RequestToID[I]=RequestTo[I].PlayerID;
+            RequestFromName[I]=RequestFrom[I].PlayerName; RequestToName[I]=RequestTo[I].PlayerName;
+            RequestExpires[I]=Level.TimeSeconds+30;
             Arena.bLobbyForceStart=false;
             Arena.uWarmup.CancelAimCountdown();
-            SecondsLeft=30;
-            PlayerController(B).ReceiveLocalizedMessage(class'ZA_SwapNotice',0,RequestFrom);
+            SecondsLeft[I]=30;
+            PlayerController(B).ReceiveLocalizedMessage(class'ZA_SwapNotice',0,RequestFrom[I]);
             PlayerController(B).ClientMessage(P.PlayerReplicationInfo.PlayerName $ " requests a team swap. Open F5 > Match lobby to accept or decline.");
             NetUpdateTime=Level.TimeSeconds-1;
         }
@@ -160,8 +198,10 @@ function bool HandleCommand(string Command,PlayerController P)
 
 defaultproperties
 {
-    RequestFromID=-1
-    RequestToID=-1
+    RequestFromID(0)=-1
+    RequestFromID(1)=-1
+    RequestToID(0)=-1
+    RequestToID(1)=-1
     bAlwaysRelevant=True
     RemoteRole=ROLE_SimulatedProxy
     NetUpdateFrequency=4

@@ -80,12 +80,27 @@ function QueueSpectator(PlayerController P)
     Q.TellQueuePosition(P);
 }
 
+// UT2004 enters MatchInProgress while UTComp is still warming up.
+function PlayStartupMessage()
+{
+    if(!InWarmup()) Super.PlayStartupMessage();
+}
+
 function StartMatch()
 {
     local ZA_PlayerQueue Q;
     Q=GetPlayerQueue();
     if(Q!=None) Q.bFinishedDuel=false;
     Super.StartMatch();
+}
+
+function Logout(Controller Exiting)
+{
+    local ZA_PlayerQueue Q;
+    Q=GetPlayerQueue();
+    if(Q!=None && Exiting.PlayerReplicationInfo!=None && !Exiting.PlayerReplicationInfo.bOnlySpectator)
+        Q.bRetryVacancy=true;
+    Super.Logout(Exiting);
 }
 
 function RestartGame()

@@ -21,7 +21,11 @@ var automated moCheckBox ch_UseEyeHeightAlgo;
 var automated moCheckBox ch_UseNewNet;
 var automated moNumericEdit ne_NetUpdateRate;
 
-var automated GUIButton bu_adren;
+var automated GUIButton bu_adren,RestoreButton;
+var automated GUIComboBox RestoreGroup;
+var automated GUILabel RestoreTitle;
+var int ConfirmGroup;
+var float ConfirmUntil;
 
 var automated moComboBox co_CrosshairScale;
 
@@ -29,6 +33,14 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
 {
     super.InitComponent(MyController,MyOwner);
 
+    RestoreGroup.ReadOnly(true);
+    RestoreGroup.AddItem("Hitsounds");
+    RestoreGroup.AddItem("Scoreboard");
+    RestoreGroup.AddItem("Team overlay");
+    RestoreGroup.AddItem("Demo and screenshot");
+    RestoreGroup.AddItem("Adrenaline combos");
+    RestoreGroup.AddItem("Skin and model display");
+    RestoreGroup.SetIndex(0);
     ch_UseScoreboard.Checked(!Settings.bUseDefaultScoreboard);
     ch_WepStats.Checked(class'UTComp_Scoreboard'.default.bDrawStats);
     ch_PickupStats.Checked(class'UTComp_Scoreboard'.default.bDrawPickups);
@@ -68,8 +80,117 @@ function InternalOnChange( GUIComponent C )
 
 }
 
+function RefreshShell()
+{
+    Super.RefreshShell();
+    if(RestoreButton==None || RestoreGroup==None) return;
+    if(ConfirmGroup!=RestoreGroup.GetIndex() || PlayerOwner().Level.TimeSeconds>=ConfirmUntil)
+    {
+        ConfirmUntil=0;
+        RestoreButton.Caption="Restore defaults";
+        RestoreTitle.Caption="Restore one section";
+    }
+}
+
+function RestoreSection(int Section)
+{
+    local BS_xPlayer P;
+    P=BS_xPlayer(PlayerOwner());
+    if(P==None || Settings==None) return;
+    switch(Section)
+    {
+        case 0:
+            Settings.bEnableHitSounds=class'UTComp_Settings'.default.bEnableHitSounds;
+            Settings.bCPMAStyleHitsounds=class'UTComp_Settings'.default.bCPMAStyleHitsounds;
+            Settings.HitSoundVolume=class'UTComp_Settings'.default.HitSoundVolume;
+            Settings.CPMAPitchModifier=class'UTComp_Settings'.default.CPMAPitchModifier;
+            Settings.EnemySound=class'UTComp_Settings'.default.EnemySound;
+            Settings.FriendlySound=class'UTComp_Settings'.default.FriendlySound;
+            P.LoadedEnemySound=None; P.LoadedFriendlySound=None;
+            break;
+        case 1:
+            Settings.bUseDefaultScoreBoard=class'UTComp_Settings'.default.bUseDefaultScoreBoard;
+            class'UTComp_ScoreBoard'.default.bDrawStats=true;
+            class'UTComp_ScoreBoard'.default.bDrawPickups=true;
+            class'UTComp_ScoreBoard'.static.StaticSaveConfig();
+            P.SetBStats(true);
+            ch_UseScoreboard.Checked(true);
+            ch_WepStats.Checked(true);
+            ch_PickupStats.Checked(true);
+            break;
+        case 2:
+            Settings.bShowSelfInTeamOverlay=class'UTComp_Settings'.default.bShowSelfInTeamOverlay;
+            P.SetShowSelf(true);
+            class'UTComp_Overlay'.default.OverlayEnabled=true;
+            if(P.Overlay!=None) P.Overlay.OverlayEnabled=class'UTComp_Overlay'.default.OverlayEnabled;
+            class'UTComp_Overlay'.default.bDrawIcons=true;
+            if(P.Overlay!=None) P.Overlay.bDrawIcons=class'UTComp_Overlay'.default.bDrawIcons;
+            class'UTComp_Overlay'.default.VertPosition=0.07;
+            if(P.Overlay!=None) P.Overlay.VertPosition=class'UTComp_Overlay'.default.VertPosition;
+            class'UTComp_Overlay'.default.HorizPosition=0.003;
+            if(P.Overlay!=None) P.Overlay.HorizPosition=class'UTComp_Overlay'.default.HorizPosition;
+            class'UTComp_Overlay'.default.theFontSize=-5;
+            if(P.Overlay!=None) P.Overlay.theFontSize=class'UTComp_Overlay'.default.theFontSize;
+            class'UTComp_Overlay'.default.BGColor=class'Canvas'.static.MakeColor(10,10,10,155);
+            if(P.Overlay!=None) P.Overlay.BGColor=class'UTComp_Overlay'.default.BGColor;
+            class'UTComp_Overlay'.default.InfoTextColor=class'Canvas'.static.MakeColor(255,255,255);
+            if(P.Overlay!=None) P.Overlay.InfoTextColor=class'UTComp_Overlay'.default.InfoTextColor;
+            class'UTComp_Overlay'.default.LocTextColor=class'Canvas'.static.MakeColor(155,155,155);
+            if(P.Overlay!=None) P.Overlay.LocTextColor=class'UTComp_Overlay'.default.LocTextColor;
+            class'UTComp_Overlay'.static.StaticSaveConfig();
+            break;
+        case 3:
+            Settings.bEnableUTCompAutoDemorec=class'UTComp_Settings'.default.bEnableUTCompAutoDemorec;
+            Settings.bEnableAutoScreenshot=class'UTComp_Settings'.default.bEnableAutoScreenshot;
+            Settings.DemoRecordingMask=class'UTComp_Settings'.default.DemoRecordingMask;
+            Settings.ScreenShotMask=class'UTComp_Settings'.default.ScreenShotMask;
+            break;
+        case 4:
+            Settings.bDisableSpeed=class'UTComp_Settings'.default.bDisableSpeed;
+            Settings.bDisableBooster=class'UTComp_Settings'.default.bDisableBooster;
+            Settings.bDisableInvis=class'UTComp_Settings'.default.bDisableInvis;
+            Settings.bDisableBerserk=class'UTComp_Settings'.default.bDisableBerserk;
+            break;
+        case 5:
+            Settings.bEnemyBasedSkins=class'UTComp_Settings'.default.bEnemyBasedSkins;
+            Settings.bEnemyBasedModels=class'UTComp_Settings'.default.bEnemyBasedModels;
+            Settings.ClientSkinModeRedTeammate=class'UTComp_Settings'.default.ClientSkinModeRedTeammate;
+            Settings.ClientSkinModeBlueEnemy=class'UTComp_Settings'.default.ClientSkinModeBlueEnemy;
+            Settings.PreferredSkinColorRedTeammate=class'UTComp_Settings'.default.PreferredSkinColorRedTeammate;
+            Settings.PreferredSkinColorBlueEnemy=class'UTComp_Settings'.default.PreferredSkinColorBlueEnemy;
+            Settings.BlueEnemyUTCompSkinColor=class'UTComp_Settings'.default.BlueEnemyUTCompSkinColor;
+            Settings.RedTeammateUTCompSkinColor=class'UTComp_Settings'.default.RedTeammateUTCompSkinColor;
+            Settings.bBlueEnemyModelsForced=class'UTComp_Settings'.default.bBlueEnemyModelsForced;
+            Settings.bRedTeammateModelsForced=class'UTComp_Settings'.default.bRedTeammateModelsForced;
+            Settings.BlueEnemyModelName=class'UTComp_Settings'.default.BlueEnemyModelName;
+            Settings.RedTeammateModelName=class'UTComp_Settings'.default.RedTeammateModelName;
+            Settings.bEnableDarkSkinning=class'UTComp_Settings'.default.bEnableDarkSkinning;
+            P.ReSkinAll();
+            break;
+        default: return;
+    }
+    SaveSettings();
+    P.ClientMessage(RestoreGroup.GetText() $ " defaults restored.");
+}
+
 function bool InternalOnClick(GUIComponent C)
 {
+    if(C==RestoreButton)
+    {
+        if(ConfirmGroup==RestoreGroup.GetIndex() && PlayerOwner().Level.TimeSeconds<ConfirmUntil)
+        {
+            RestoreSection(ConfirmGroup);
+            ConfirmUntil=0;
+        }
+        else
+        {
+            ConfirmGroup=RestoreGroup.GetIndex();
+            ConfirmUntil=PlayerOwner().Level.TimeSeconds+5;
+            RestoreTitle.Caption="Reset selected section?";
+            RestoreButton.Caption="Confirm reset";
+        }
+        return true;
+    }
     switch(C)
     {
         case bu_Adren:  Navigate(string(class'UTComp_Menu_AdrenMenu')); break;
@@ -90,6 +211,32 @@ defaultproperties
     PageSubtitle="Scoreboard, movement and connection settings"
     SectionIndex=7
 
+    Begin Object Class=GUILabel Name=RestoreTitleControl
+        WinLeft=0.656
+        WinTop=0.641
+        WinWidth=0.275
+        WinHeight=0.043
+        Caption="Restore one section"
+        TextFont="UT2SmallFont"
+        TextColor=(R=248,G=205,B=92,A=255)
+    End Object
+    RestoreTitle=GUILabel'RestoreTitleControl'
+    Begin Object Class=GUIComboBox Name=RestoreGroupControl
+        WinLeft=0.656
+        WinTop=0.686
+        WinWidth=0.275
+        WinHeight=0.043
+    End Object
+    RestoreGroup=GUIComboBox'RestoreGroupControl'
+    Begin Object Class=GUIButton Name=RestoreButtonControl
+        WinLeft=0.656
+        WinTop=0.746
+        WinWidth=0.275
+        WinHeight=0.043
+        Caption="Restore defaults"
+        OnClick=InternalOnClick
+    End Object
+    RestoreButton=GUIButton'RestoreButtonControl'
     Begin Object Class=GUIImage Name=DodgeHelpPanel
         WinLeft=0.656
         WinTop=0.250

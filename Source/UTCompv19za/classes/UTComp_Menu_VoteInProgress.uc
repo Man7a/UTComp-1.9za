@@ -2,7 +2,7 @@
 class UTComp_Menu_VoteInProgress extends UTComp_Menu_MainMenu;
 
 var string DisplayedCycle;
-var automated GUIListBox CycleList;
+var automated GUIListBox CycleList,RuleList;
 var automated GUIButton bu_VoteYes, bu_VoteNo;
 var automated GUILabel l_Vote[5];
 
@@ -15,7 +15,8 @@ event Opened(GUIComponent Sender)
      foreach PlayerOwner().DynamicActors(class'UTComp_ServerReplicationInfo', RepInfo)
          break;
 
-     RefreshCycle(None); SetTimer(0.5,true);
+     if(BS_xPlayer(PlayerOwner())==None || BS_xPlayer(PlayerOwner()).UTCompPRI==None) return;
+    RefreshCycle(None); SetTimer(0.5,true);
      l_Vote[0].Caption="";
      l_Vote[1].Caption="A vote has been called to";
      switch(BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID)
@@ -27,7 +28,7 @@ event Opened(GUIComponent Sender)
          case 5:  l_Vote[2].Caption="Restart The Map"; break;
          case 6:  l_Vote[2].Caption="Change Gametype"; break;
          case 7:  l_Vote[2].Caption="Change Map"; break;
-         case 8:  l_Vote[2].Caption="Change DoubleDamage Mode"; break;
+         case 8:  l_Vote[2].Caption="Change Timed Overtime"; break;
          case 9:  l_Vote[2].Caption="Change Enhanced Netcode Mode"; break;
          case 10:  l_Vote[2].Caption="Change Forward Mode"; break;
          case 11:  l_Vote[2].Caption="Change Dodge Button"; break;
@@ -60,20 +61,50 @@ event Opened(GUIComponent Sender)
      }
      else if(BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID==6)
      {
-         if(BS_xPlayer(PlayerOwner()).UTCompPRI.VoteSwitch<ArrayCount(RepInfo.VotingNames))
+         if(RepInfo!=None && BS_xPlayer(PlayerOwner()).UTCompPRI.VoteSwitch<ArrayCount(RepInfo.VotingNames))
              l_Vote[3].Caption="To"@RepInfo.VotingNames[BS_xPlayer(PlayerOwner()).UTCompPRI.VoteSwitch]@"On"@BS_xPlayer(PlayerOwner()).UTCompPRI.VoteOptions;
          else l_Vote[3].Caption="";
      }
      else if(BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID==7)
      {
-         if(BS_xPlayer(PlayerOwner()).UTCompPRI.VoteSwitch<ArrayCount(RepInfo.VotingNames))
+         if(RepInfo!=None && BS_xPlayer(PlayerOwner()).UTCompPRI.VoteSwitch<ArrayCount(RepInfo.VotingNames))
              l_Vote[3].Caption="To"@BS_xPlayer(PlayerOwner()).UTCompPRI.VoteOptions;
          else l_Vote[3].Caption="";
      }
-     if(BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID==6)
-         l_Vote[4].Caption="MP"@BS_xPlayer(PlayerOwner()).UTCompPRI.VoteSwitch2@MakeReadableOptions(BS_xPlayer(PlayerOwner()).UTCompPRI.VoteOptions2);
-     else
-         l_Vote[4].Caption="";
+    l_Vote[4].Caption="";
+    RuleList.bVisible=BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID==6;
+    if(RuleList.bVisible) ShowRules(BS_xPlayer(PlayerOwner()).UTCompPRI);
+}
+
+function ShowRules(UTComp_PRI U)
+{
+    local string Options;
+    Options=U.VoteOptions2;
+    l_Vote[0].Caption=Mid(l_Vote[3].Caption,3);
+    l_Vote[0].WinTop=0.282;
+    l_Vote[1].Caption="";
+    l_Vote[2].Caption="";
+    l_Vote[3].Caption="";
+    RuleList.List.Clear();
+    RuleList.List.Add("Player limit    " $ U.VoteSwitch2);
+    if(Options=="") { RuleList.List.Add("Server preset"); return; }
+    if(int(class'GameInfo'.static.ParseOption(Options,"TimeLimit"))==0) RuleList.List.Add("Time limit    Unlimited");
+    else RuleList.List.Add("Time limit    " $ class'GameInfo'.static.ParseOption(Options,"TimeLimit") $ " min");
+    if(int(class'GameInfo'.static.ParseOption(Options,"GoalScore"))>0)
+        RuleList.List.Add("Score to win    " $ class'GameInfo'.static.ParseOption(Options,"GoalScore"));
+    RuleList.List.Add("Weapon Balance    " $ StateText(Options,"AirborneBalance"));
+    RuleList.List.Add("Double damage    " $ StateText(Options,"DoubleDamage"));
+    RuleList.List.Add("Adrenaline    " $ StateText(Options,"Adren",true));
+    RuleList.List.Add("Super weapons    " $ StateText(Options,"SuperWeps",true));
+    RuleList.List.Add("Weapon stay    " $ StateText(Options,"WeaponStay"));
+    RuleList.List.Add("Spawn grenades    " $ class'GameInfo'.static.ParseOption(Options,"GrenadesOnSpawn"));
+    RuleList.List.Add("Overtime    " $ class'GameInfo'.static.ParseOption(Options,"TimedOverTimeLength"));
+}
+
+function string StateText(string Options,string Key,optional bool Inverted)
+{
+    if((class'GameInfo'.static.ParseOption(Options,Key)~="true")!=Inverted) return "On";
+    return "Off";
 }
 
 function RefreshCycle(GUIComponent Sender)
@@ -81,8 +112,8 @@ function RefreshCycle(GUIComponent Sender)
     local array<string> Maps;
     local string Cycle;
     local int I;
-    if(BS_xPlayer(PlayerOwner()).UTCompPRI!=None)
-        Cycle=BS_xPlayer(PlayerOwner()).UTCompPRI.GetVoteCycle();
+    if(BS_xPlayer(PlayerOwner())==None || BS_xPlayer(PlayerOwner()).UTCompPRI==None) return;
+    Cycle=BS_xPlayer(PlayerOwner()).UTCompPRI.GetVoteCycle();
     CycleList.bVisible=Cycle!="" && BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID==6;
     if(!CycleList.bVisible || DisplayedCycle==Cycle) return;
     DisplayedCycle=Cycle;
@@ -91,41 +122,6 @@ function RefreshCycle(GUIComponent Sender)
     for(I=0;I<Maps.Length;I++) CycleList.List.Add((I+1) $ ". " $ Maps[I]);
 }
 function OnClose(optional bool bCancelled) {KillTimer();Super.OnClose(bCancelled);}
-
-function string MakeReadableOptions(String S)
-{
-    S=Repl(S, "?", " ");
-    S=Repl(S, "AirborneBalance=true", "Weapon Balance on");
-    S=Repl(S, "AirborneBalance=false", "Weapon Balance off");
-    S=Repl(S, "DoubleDamage", "DD");
-    S=Repl(S, "GoalScore", "GS");
-    S=Repl(S, "MaxPlayers", "MP");
-    S=Repl(S, "SuperWeps", "Super");
-    S=Repl(S, "WeaponStay", "WS");
-    S=Repl(S, "TimeLimit", "TL");
-    S=Repl(S, "GrenadesOnSpawn", "nades");
-    S=Repl(S, "TimedOverTimeLength", "OT");
-    if(instrnoncasesensitive(S, "Super=False"))
-        S=Repl(S, "Super=False", "Super=True");
-    else
-        S=Repl(S, "Super=True", "Super=False");
-    if(instrnoncasesensitive(S, "Adren=False"))
-        S=Repl(S, "Adren=False", "Adren=True");
-    else
-        S=Repl(S, "Adren=True", "Adren=False");
-    return S;
-}
-
-simulated function bool InStrNonCaseSensitive(String S, string S2)
-{                                //S2 in S
-    local int i;
-    for(i=0; i<=(Len(S)-Len(S2)); i++)
-    {
-        if(Mid(S, i, Len(s2))~=S2)
-            return true;
-    }
-    return false;
-}
 
 function bool InternalOnClick( GUIComponent Sender )
 {
@@ -146,6 +142,14 @@ defaultproperties
     PageSubtitle="Review the proposal and cast your vote"
     SectionIndex=5
     OnTimer=RefreshCycle
+    Begin Object Class=GUIListBox Name=RuleControl
+        WinLeft=0.29
+        WinTop=0.352
+        WinWidth=0.395
+        WinHeight=0.236
+        bVisible=False
+    End Object
+    RuleList=GUIListBox'RuleControl'
     Begin Object Class=GUIListBox Name=CycleControl
         WinLeft=0.700
         WinTop=0.320

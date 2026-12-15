@@ -58,6 +58,18 @@ function SetActiveMapCycle(string Cycle)
         ActiveMapCycleParts[I]=Mid(Cycle,I*180,180);
 }
 
+simulated function string NextCycleMap()
+{
+    local int I;
+    local string Here;
+    local array<string> Maps;
+    Here=Left(string(Level),InStr(string(Level),"."));
+    Split(GetActiveMapCycle(),",",Maps);
+    for(I=0;I<Maps.Length;I++)
+        if(Maps[I]~=Here) return Maps[(I+1)%Maps.Length];
+    return "";
+}
+
 simulated function string GetActiveMapCycle()
 {
     local int I;

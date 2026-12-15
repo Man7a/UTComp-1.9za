@@ -23,7 +23,7 @@ var int NormalWepStatsAltDamage[15];
 var int NormalWepStatsPrimDamage[15];
 
 var string ColoredName;
-var int RealKills,QueuePosition;
+var int RealKills,QueuePosition,ReadyRevision;
 var bool bOfferingSlot;
 var bool bIsReady, bReadyReminder;
 var byte CoachTeam;
@@ -134,7 +134,7 @@ simulated function string GetVoteCycle()
 replication
 {
     reliable if(Role==Role_Authority)
-         bIsReady, CoachTeam, CurrentVoteID,
+         bIsReady, CoachTeam, CurrentVoteID, QueuePosition, bOfferingSlot,
          ColoredName, RealKills,
          FlagGrabs, FlagCaps, FlagPickups, FlagKills, FlagSaves, FlagDenials,
          Assists, Covers, CoverSpree, Seals, SealSpree, DefKills;
@@ -156,7 +156,7 @@ replication
         CallVote, PassVote, SetColoredName, SetShowSelf, GetMapList, ReplyToMapSend;
         
     reliable if(Role==Role_Authority && bNetOwner)
-        MapListSend, SendTotalMapNumber,QueuePosition,bOfferingSlot,VoteCycleParts,bReadyReminder;
+        MapListSend, SendTotalMapNumber,ReadyRevision,VoteCycleParts,bReadyReminder;
 }
 
 
@@ -195,6 +195,8 @@ function CallVote(byte b, byte switch, string Options, optional string Caller, o
     {
         if(uVote.StartVote(b,switch,Options, caller, p2, options2, false))
             Vote=1;
+        else if(b==6 && InStr(Options,"|")>=0 && uVote.CurrentVoteID==255 && PlayerController(Owner)!=None)
+            PlayerController(Owner).ClientMessage("Cycle rejected. Check for duplicates, missing maps or maps incompatible with the mode.");
     }
 }
 

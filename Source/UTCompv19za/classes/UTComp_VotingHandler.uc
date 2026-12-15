@@ -542,7 +542,7 @@ function bool VoteInProgress()
 function NotifyPlayersPasses()
 {
     NotifyPlayersEnd();
-    if(VoteSwitch==8 || VoteSwitch == 9 || VoteSwitch == 10)
+    if(CurrentVoteID==8 || CurrentVoteID==9 || CurrentVoteID==10)
         BroadCastLocalizedMessage(class'UTComp_Vote_Passed', 1);
     else
         BroadCastLocalizedMessage(class'UTComp_Vote_Passed');

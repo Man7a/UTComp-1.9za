@@ -194,7 +194,9 @@ simulated event UpdateScoreBoard(Canvas C)
     local int i, BluePlayerCount, RedPlayerCount, RedOwnerOffset, BlueOwnerOffset, maxTiles, numspecs, j;
     local float MyScale;
     local bool bOwnerDrawn;
-        // Fonts
+    if(GRI==None || PlayerController(Owner)==None || PlayerController(Owner).PlayerReplicationInfo==None) return;
+    if(GRI.bTeamGame && (GRI.Teams[0]==None || GRI.Teams[1]==None)) return;
+    // Fonts
     MainFont     = HUDClass.static.GetMediumFontFor(C);
     NotReducedFont  = GetSmallerFontFor (C,TmpFontSize);
     SortaReducedFont = GetSmallerFontFor (C,2);
@@ -212,6 +214,7 @@ simulated event UpdateScoreBoard(Canvas C)
         for (i=0; i<GRI.PRIArray.Length; i++)
         {
             PRI = GRI.PRIArray[i];
+            if(PRI==None) continue;
             if(!PRI.bOnlySpectator)
                 j++;
         }
@@ -224,8 +227,9 @@ simulated event UpdateScoreBoard(Canvas C)
     for (i=0; i<GRI.PRIArray.Length; i++)
     {
         PRI = GRI.PRIArray[i];
+        if(PRI==None) continue;
 
-        if(PRI.bOnlySpectator)
+        if(PRI.bOnlySpectator && numSpecs<MAXPLAYERS)
         {
             SpecPRI[numSpecs]=PRI;
             numSpecs++;
@@ -363,7 +367,7 @@ simulated function string GetAverageTeamPing(byte team)
     local int NumSamples;
     for(i=0; i<GRI.PRIArray.Length; i++)
     {
-        if(!GRI.PRIArray[i].bOnlySpectator && GRI.PRIArray[i].Team!=None && GRI.PRIArray[i].Team.TeamIndex == team)
+        if(GRI.PRIArray[i]!=None && !GRI.PRIArray[i].bOnlySpectator && GRI.PRIArray[i].Team!=None && GRI.PRIArray[i].Team.TeamIndex == team)
         {
             Avg+=GRI.PRIArray[i].Ping;
             NumSamples++;
@@ -386,7 +390,9 @@ simulated function DrawPlayerInformation(Canvas C, PlayerReplicationInfo PRI, fl
     if(Owner!=None)
        OwnerPRI = PlayerController(Owner).PlayerReplicationInfo;
 
+    if(OwnerPRI==None || PRI==None) return;
     uPRI=class'UTComp_Util'.static.GetUTCompPRI(PRI);
+    if(uPRI==None) return;
 
     if (PRI.bAdmin)
        AdminString ="Admin";

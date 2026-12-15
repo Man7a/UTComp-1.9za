@@ -90,7 +90,7 @@ function StartMatch()
 
 function bool CanSpectate( PlayerController Viewer, bool bOnlySpectator, actor ViewTarget )
 {
-	if ( ViewTarget == None || uWarmup.bWaitingOnRestart || ElapsedTime < 5)
+	if ( ViewTarget == None || uWarmup==None || uWarmup.bWaitingOnRestart || ElapsedTime < 5)
 		return false;
     if ( bOnlySpectator )
 	{
@@ -308,7 +308,7 @@ function SpecForce ()
 	{
 		if ( C.IsA('PlayerController') )
 		{
-			if ( C.PlayerReplicationInfo!=None && !C.PlayerReplicationInfo.bOnlySpectator && C.Pawn==None && PlayerController(C).ViewTarget == C )
+			if ( C.PlayerReplicationInfo!=None && !C.PlayerReplicationInfo.bOnlySpectator && C.PlayerReplicationInfo.bOutOfLives && C.Pawn==None && PlayerController(C).ViewTarget == C )
 			{
 				PlayerController(C).ServerViewNextPlayer();
 				PlayerController(C).BehindView(False);

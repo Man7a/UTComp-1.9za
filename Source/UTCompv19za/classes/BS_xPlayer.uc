@@ -112,7 +112,9 @@ var transient Pawn DodgeButtonPawn;
 var float TimeBetweenUpdates;
 
 var UTComp_Settings Settings;
-var int LastAutoReadyWarmup;
+var Pawn LastFollowedPawn;
+var bool bInvalidCycle;
+var int LastAutoReadyWarmup,LastReadyRevision,ManualNotReadyWarmup;
 var UTComp_HUDSettings HUDSettings;
 
 var float LastWeaponEffectSent;
@@ -354,6 +356,7 @@ event PlayerTick(float deltatime)
     oldbShowScoreBoard=myHud.bShowScoreBoard;
 
     Super.PlayerTick(deltatime);
+    UpdateFollowCamera(DeltaTime);
     OpenRequestedMenu();
     ApplyMenuNavigation();
     if(Viewport(Player)!=None && PlayerReplicationInfo!=None)
@@ -365,14 +368,40 @@ event PlayerTick(float deltatime)
     }
 }
 
+// Dead and PlayerMousing skip BaseSpectating.PlayerMove. PlayerCalcView
+// still reads BlendedTargetViewRotation when following another pawn.
+simulated function UpdateFollowCamera(float DT)
+{
+    local Pawn Watched;
+    Watched=Pawn(ViewTarget);
+    if(Level.NetMode!=NM_Client || Watched==None || Watched==Pawn || PlayerReplicationInfo==None
+       || (!PlayerReplicationInfo.bOutOfLives && !PlayerReplicationInfo.bOnlySpectator))
+    {
+        LastFollowedPawn=None;
+        return;
+    }
+    if(LastFollowedPawn!=Watched)
+    {
+        LastFollowedPawn=Watched;
+        BlendedTargetViewRotation=TargetViewRotation;
+    }
+    if(IsSpectating() && !IsInState('PlayerMousing')) return;
+    if(Watched.bSimulateGravity) TargetViewRotation.Roll=0;
+    BlendedTargetViewRotation.Pitch=BlendRot(DT,BlendedTargetViewRotation.Pitch,TargetViewRotation.Pitch & 65535);
+    BlendedTargetViewRotation.Yaw=BlendRot(DT,BlendedTargetViewRotation.Yaw,TargetViewRotation.Yaw & 65535);
+    BlendedTargetViewRotation.Roll=BlendRot(DT,BlendedTargetViewRotation.Roll,TargetViewRotation.Roll & 65535);
+}
+
 function UpdateAutoReady()
 {
     if (Settings==None || !Settings.bAutoReady || uWarmup==None || !uWarmup.bInWarmup
-        || uWarmup.bInFinalCountdown || uWarmup.WarmupSequence==0 || LastAutoReadyWarmup==uWarmup.WarmupSequence
+        || uWarmup.bInFinalCountdown || uWarmup.WarmupSequence==0 || ManualNotReadyWarmup==uWarmup.WarmupSequence
         || PlayerReplicationInfo.bOnlySpectator || Pawn==None || Pawn.Health<=0 || UTCompPRI==None)
         return;
 
+    if(LastAutoReadyWarmup==uWarmup.WarmupSequence && LastReadyRevision==UTCompPRI.ReadyRevision) return;
     LastAutoReadyWarmup=uWarmup.WarmupSequence;
+    LastReadyRevision=UTCompPRI.ReadyRevision;
     if (!UTCompPRI.bIsReady)
         Ready();
 }
@@ -453,10 +482,10 @@ simulated function SetInitialColoredName()
 simulated function StartDemo()
 {
     local string S;
-    S=StripIllegalWindowsCharacters(Settings.DemoRecordingmask);
-
-    if (Settings.bEnableUTCompAutoDemorec && (level.NetMode!=NM_DedicatedServer))
+    if (Settings!=None && Settings.bEnableUTCompAutoDemorec && Level.NetMode!=NM_DedicatedServer
+        && Player!=None && Player.Console!=None)
     {
+        S=StripIllegalWindowsCharacters(Settings.DemoRecordingmask);
         Player.Console.DelayedConsoleCommand("Demorec "$S);
         bAutoDemoStarted=True;
     }
@@ -484,6 +513,7 @@ simulated function string MakeDemoname(string S)
 {
     local string hourdigits, minutedigits;
     local string playerNames;
+    local PlayerReplicationInfo Entry;
     local int i;
 
     if(Len(level.hour)==1)
@@ -494,13 +524,18 @@ simulated function string MakeDemoname(string S)
         minutedigits="0"$Level.Minute;
     else
         minutedigits=Left(Level.Minute, 2);
-    for(i=0; i<GamereplicationInfo.PRIArray.Length; i++)
+    // Travel can clear the roster before the client finishes naming a capture.
+    if(GameReplicationInfo!=None && PlayerReplicationInfo!=None)
     {
-        if(GamereplicationInfo.PRIArray[i].bOnlySpectator==False && !GameReplicationInfo.PRIArray[i].bOnlySpectator && GamereplicationInfo.PRIArray[i].Team==None || GamereplicationInfo.PRIArray[i].Team != PlayerReplicationInfo.Team)
-            playerNames=PlayerNames$GamereplicationInfo.PRIArray[i].PlayerName$"-";
+        for(i=0; i<GameReplicationInfo.PRIArray.Length; i++)
+        {
+            Entry=GameReplicationInfo.PRIArray[i];
+            if(Entry!=None && !Entry.bOnlySpectator && (Entry.Team==None || Entry.Team!=PlayerReplicationInfo.Team))
+                playerNames $= Entry.PlayerName $ "-";
+        }
     }
     S=Repl(S, "%t", hourdigits$"-"$minutedigits);
-    S=repl(S, "%p", Playerreplicationinfo.PlayerName);
+    S=repl(S, "%p", GetPlayerName());
     S=repl(S, "%o", playerNames);
     S=Left(S,100);
     return S;
@@ -519,7 +554,7 @@ state GameEnded
     }
     function Timer()
     {
-        if (Settings.bEnableAutoScreenShot && screenshotstaken==0)
+        if (Settings!=None && Settings.bEnableAutoScreenShot && screenshotstaken==0)
         {
             ConsoleCommand("shot "$StripIllegalWindowsCharacters(Settings.ScreenShotMask));
             screenshotstaken++;
@@ -1297,8 +1332,9 @@ exec function VoteNo()
 
 exec function Ready()
 {
-    if(UTCompPRI!=None)
-        UTCompPRI.bIsReady=True;
+    ManualNotReadyWarmup=0;
+    if(UTCompPRI==None) return;
+    UTCompPRI.bIsReady=True;
     UTCompPRI.Ready();
     if(PlayerReplicationInfo!=None && !PlayerReplicationInfo.bOnlySpectator && Level.TimeSeconds > LastBroadcastReadyTime)
     {
@@ -1310,10 +1346,12 @@ exec function Ready()
 exec function NotReady(optional bool bSilent)
 {
     if (!bSilent && uWarmup!=None && uWarmup.bInWarmup)
-        LastAutoReadyWarmup=uWarmup.WarmupSequence;
+        ManualNotReadyWarmup=uWarmup.WarmupSequence;
     if(UTCompPRI!=None)
+    {
         UTCompPRI.bIsReady=False;
-    UTCompPRI.NotReady();
+        UTCompPRI.NotReady();
+    }
     if(!bSilent && PlayerReplicationInfo!=None && !PlayerReplicationInfo.bOnlySpectator && Level.TimeSeconds > LastBroadcastReadyTime)
     {
         LastBroadcastReadyTime=5.0+Level.TimeSeconds;
@@ -1538,8 +1576,15 @@ function ServerGoToPlayer(int k)
 function ServerViewNextPlayer()
 {
     Super.ServerViewNextPlayer();
-    if(PlayerReplicationInfo!=None && PlayerReplicationInfo.bOnlySpectator && ViewTarget!=self)
-        ApplySpectatorView();
+    if(PlayerReplicationInfo==None || ViewTarget==self) return;
+    if(PlayerReplicationInfo.bOnlySpectator) ApplySpectatorView();
+    else if(PlayerReplicationInfo.bOutOfLives && Pawn(ViewTarget)!=None)
+    {
+        // Other clients do not own the teammate's Controller.
+        ClientSetViewTarget(ViewTarget);
+        bBehindView=false;
+        ClientSetBehindView(false);
+    }
 }
 
 function ApplySpectatorView()
@@ -1896,13 +1941,18 @@ simulated function CallCycleVote(byte Mode, array<string> Maps, int Slots, strin
 
 function BeginCycleVote()
 {
+    bInvalidCycle=false;
     PendingVoteMaps.Length=0;
 }
 
 function AddCycleVoteMap(string MapName)
 {
     if(PendingVoteMaps.Length>=class'UTComp_VotingHandler'.static.MapCycleLimit() || Len(MapName)>180 ||
-       InStr(MapName,",")>=0 || InStr(MapName,"|")>=0 || InStr(MapName,"?")>=0) return;
+       InStr(MapName,",")>=0 || InStr(MapName,"|")>=0 || InStr(MapName,"?")>=0 || MapName=="")
+    {
+        bInvalidCycle=true;
+        return;
+    }
     PendingVoteMaps[PendingVoteMaps.Length]=MapName;
 }
 
@@ -1910,11 +1960,21 @@ function SubmitCycleVote(byte Mode, int Slots, string Options)
 {
     local int I;
     local string Cycle, FirstMap;
-    if(PendingVoteMaps.Length==0) return;
+    if(bInvalidCycle || PendingVoteMaps.Length==0)
+    {
+        ClientMessage("Cycle rejected. Choose 1 to 15 maps with valid names of up to 180 characters.");
+        PendingVoteMaps.Length=0;
+        return;
+    }
     FirstMap=PendingVoteMaps[0];
     Cycle=FirstMap;
     for(I=1;I<PendingVoteMaps.Length;I++) Cycle $= "," $ PendingVoteMaps[I];
     PendingVoteMaps.Length=0;
+    if(Len(Cycle)>900)
+    {
+        ClientMessage("Cycle exceeds 900 characters. Remove a map and try again.");
+        return;
+    }
     CallVote(6,Mode,FirstMap $ "|" $ Cycle,Slots,Options);
 }
 
@@ -2855,6 +2915,14 @@ simulated function MatchHudColor()
             DMHud.HudColorRed=class'UTComp_xPawn'.default.BrightSkinColors[Settings.PreferredSkinColorRedTeammate];
         }
     }
+}
+
+// A duel seat changes at each result. Keep that URL scoped to this session.
+// Watch-only preference is restored separately by ZA_PlayerQueue.
+function ClientBecameSpectator()
+{
+    if(RepInfo!=None && RepInfo.bDuelQueue) UpdateURL("SpectatorOnly","1",false);
+    else Super.ClientBecameSpectator();
 }
 
 function BecomeSpectator()

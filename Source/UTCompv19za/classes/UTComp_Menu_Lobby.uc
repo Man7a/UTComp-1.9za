@@ -7,6 +7,7 @@ var automated ZA_MenuNavButton AutoReady;
 var automated moCheckBox KeepTeams;
 var ZA_AimLobby Lobby;
 var ZA_GoldenInfo Golden;
+var int IncomingID;
 var bool bRefreshing,bHostExpanded,bConfirmForfeit;
 var UTComp_ServerReplicationInfo ServerInfo;
 
@@ -150,6 +151,9 @@ function RefreshLobby(GUIComponent Sender)
             ShellSubtitle.Caption $= " (" $ W.iWarmupTimeRemaining $ "s)";
     }
     else ShellSubtitle.Caption $= "  /  Match in progress";
+    if(ServerInfo==None) foreach PlayerOwner().DynamicActors(class'UTComp_ServerReplicationInfo',ServerInfo) break;
+    if(ServerInfo!=None && ServerInfo.NextCycleMap()!="")
+        ShellSubtitle.Caption $= "  /  Next  " $ Left(ServerInfo.NextCycleMap(),32);
     ReadyCount.Caption=Ready $ " / " $ Total $ " ready";
 
     if(!Warmup) ReadyCount.Caption="LIVE";
@@ -174,17 +178,27 @@ function RefreshLobby(GUIComponent Sender)
     LobbyStatus.Caption="Choose your setup, then ready up.";
     if(!Warmup) LobbyStatus.Caption="Live match: team setup returns in the next warmup.";
     if(Lobby!=None) LobbyStatus.Caption=Lobby.Status;
-    Pending=Lobby!=None && Lobby.RequestFromID>=0 && Lobby.RequestToID>=0;
-    RequestSwap.bVisible=Lobby!=None && Warmup && !Me.bOnlySpectator && (!Pending || Lobby.RequestFromID==Me.PlayerID);
-    AcceptSwap.bVisible=Pending && Lobby.RequestToID==Me.PlayerID;
-    CancelSwap.bVisible=Pending && (Lobby.RequestToID==Me.PlayerID || Lobby.RequestFromID==Me.PlayerID || Host);
+    else if(Warmup && W!=None && W.bWaitingForOpponent)
+    {
+        LobbyStatus.Caption="Waiting for an opponent";
+        if(W.ReconnectSeconds>0) LobbyStatus.Caption="Opponent reconnecting  /  Slot reserved for " $ W.ReconnectSeconds $ "s";
+    }
+    I=-1;
+    if(Lobby!=None) I=Lobby.RequestFor(Me.PlayerID);
+    Pending=I>=0;
+    IncomingID=-1;
+    if(Pending) IncomingID=Lobby.RequestFromID[I];
+    RequestSwap.bVisible=Lobby!=None && Warmup && !Me.bOnlySpectator && (!Pending || Lobby.RequestFromID[I]==Me.PlayerID);
+    AcceptSwap.bVisible=Pending && Lobby.RequestToID[I]==Me.PlayerID;
+    CancelSwap.bVisible=Pending && (Lobby.RequestToID[I]==Me.PlayerID || Lobby.RequestFromID[I]==Me.PlayerID || Host);
     SwapMessage.Caption="";
     Target=SelectedOpponent();
     if(RequestSwap.bVisible)
     {
         SwapMessage.Caption="Select an opponent to request a direct swap.";
         if(Target!=None) SwapMessage.Caption="Selected: " $ Left(Target.PlayerName,18) $ "  -  both players stay in the match.";
-        SetControlEnabled(RequestSwap,Target!=None && Target!=Me);
+        SetControlEnabled(RequestSwap,Target!=None && Target!=Me &&
+            (Lobby.RequestFor(Target.PlayerID)<0 || Lobby.RequestFor(Target.PlayerID)==I));
     }
     if(Lobby!=None && Warmup && !Me.bOnlySpectator && Me.Team!=None)
     {
@@ -217,7 +231,11 @@ function RefreshLobby(GUIComponent Sender)
         if(AcceptSwap.bVisible) {CancelSwap.WinTop=0.492;CancelSwap.Caption="Decline";}
     }
     if(Pending)
-        SwapMessage.Caption=Left(Lobby.RequestFromName,16) $ " wants to swap with " $ Left(Lobby.RequestToName,16) $ "  (" $ Lobby.SecondsLeft $ "s)";
+        SwapMessage.Caption=Left(Lobby.RequestFromName[I],16) $ " wants to swap with " $ Left(Lobby.RequestToName[I],16) $ "  (" $ Lobby.SecondsLeft[I] $ "s)";
+    SwapMessage.TextColor=class'Canvas'.static.MakeColor(215,225,240);
+    if(AcceptSwap.bVisible) SwapMessage.TextColor=class'Canvas'.static.MakeColor(255,215,94);
+    if(AcceptSwap.bVisible)
+        SwapMessage.Caption="SWAP REQUEST  /  " $ Left(Lobby.RequestFromName[I],16) $ " wants your slot  /  " $ Lobby.SecondsLeft[I] $ "s";
     SpectatorsLabel.Caption="SPECTATORS  " $ SpecCount;
     if(S!="") SpectatorsLabel.Caption $= "  /  " $ S;
     SpectateButton.Caption="Spectate";
@@ -298,7 +316,7 @@ function bool LobbyClick(GUIComponent Sender)
         B=SelectedOpponent();
         if(B!=None) PlayerOwner().ConsoleCommand("mutate ZAAim request " $ B.PlayerID);
     }
-    else if(Sender==AcceptSwap) PlayerOwner().ConsoleCommand("mutate ZAAim accept");
+    else if(Sender==AcceptSwap) PlayerOwner().ConsoleCommand("mutate ZAAim accept " $ IncomingID);
     else if(Sender==CancelSwap) PlayerOwner().ConsoleCommand("mutate ZAAim cancel");
     else if(Sender==ForceStart) PlayerOwner().ConsoleCommand("mutate ZAAim force");
     else if(Sender==AdminSwap)
