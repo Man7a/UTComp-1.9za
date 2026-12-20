@@ -186,7 +186,8 @@ function CallVote(byte b, byte switch, string Options, optional string Caller, o
     if (b == 11)
     {
         C = Controller(Owner);
-        if (C == None || C.PlayerReplicationInfo == None || C.PlayerReplicationInfo.bOnlySpectator)
+        if (C == None || C.PlayerReplicationInfo == None
+            || (PlayerController(C) != None && (PlayerController(C).bDemoOwner || UTV_BS_xPlayer(C) != None)))
             return;
         Caller = C.PlayerReplicationInfo.PlayerName;
     }

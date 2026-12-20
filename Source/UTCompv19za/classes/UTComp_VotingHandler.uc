@@ -573,6 +573,7 @@ function NotifyPlayers()
     local UTComp_PRI uPRI;
     for(C=Level.ControllerList; C!=None; C=C.NextController)
     {
+        uPRI=None;
         if(PlayerController(C)!=None && C.PlayerReplicationInfo!=None)
             uPRI=Class'UTComp_Util'.static.GetUTCompPRI(C.PlayerReplicationInfo);
         if(uPRI!=None)
@@ -593,6 +594,7 @@ function NotifyPlayersEnd()
     local UTComp_PRI uPRI;
     for(C=Level.ControllerList; C!=None; C=C.NextController)
     {
+        uPRI=None;
         if(PlayerController(C)!=None && C.PlayerReplicationInfo!=None)
             uPRI=Class'UTComp_Util'.static.GetUTCompPRI(C.PlayerReplicationInfo);
         if(uPRI!=None)
@@ -608,29 +610,39 @@ function NotifyPlayersEnd()
 function bool VotePasses()
 {
     local Controller C;
+    local PlayerController PC;
     local UTComp_PRI uPRI;
     local float fTotalVoteYes;
     local float fTotalVoteNo;
     local float fTotalAbstained;
+    local float fSpecAbstained;
+    local int ActiveVoters;
 
     for(C=Level.ControllerList; C!=None; C=C.NextController)
     {
-        if(C.PlayerReplicationInfo!=None && PlayerController(C)!=None && !C.PlayerReplicationInfo.bOnlySpectator)
+        uPRI=None;
+        PC=PlayerController(C);
+        if(PC!=None && C.PlayerReplicationInfo!=None && !PC.bDemoOwner && UTV_BS_xPlayer(PC)==None)
         {
             uPRI=Class'UTComp_Util'.static.GetUTCompPRI(C.PlayerReplicationInfo);
         }
         if(uPRI!=None)
         {
+            if(!C.PlayerReplicationInfo.bOnlySpectator)
+                ActiveVoters++;
             if(uPRI.Vote==1)
                 fTotalVoteYes+=1.0;
             else if(uPRI.Vote==2)
                 fTotalVoteNo+=1.0;
-            else
+            else if(!C.PlayerReplicationInfo.bOnlySpectator)
                 fTotalAbstained+=1.0;
+            else
+                fSpecAbstained+=1.0;
         }
-        uPRI=None;
-     }
-     UpdatePlayersOfTotal(fTotalVoteYes, fTotalVoteNo);
+    }
+    if(ActiveVoters==0)
+        fTotalAbstained+=fSpecAbstained;
+    UpdatePlayersOfTotal(fTotalVoteYes, fTotalVoteNo);
 
      if(fTotalVoteYes>=1.0 && fTotalVoteYes/(fTotalVoteNo+fTotalAbstained+fTotalVoteYes)>=(fVotingPercent/100.0))
      {
@@ -660,6 +672,7 @@ function UpdatePlayersOfTotal(float VotedYes, float VotedNo)
 
     for(C=Level.ControllerList; C!=None; C=C.NextController)
     {
+        uPRI=None;
         if(PlayerController(C)!=None && C.PlayerReplicationInfo!=None)
             uPRI=Class'UTComp_Util'.static.GetUTCompPRI(C.PlayerReplicationInfo);
         if(uPRI!=None)

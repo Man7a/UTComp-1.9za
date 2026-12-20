@@ -2,6 +2,13 @@
 
 Custom UT2004 build for Manta. Package: `UTCompv19za`.
 
+## December 20, 2026 spectator fix
+
+- **F5 while spectating.** Open the match lobby, check the queue and navigate voting after joining as a spectator or stepping out of a match.
+- **Spectator voting.** Human spectators can propose and vote in every mode. When people are playing, idle spectators do not count toward the majority. When everyone is watching, all eligible spectators count.
+- **Duel warmup.** Spectate hands the slot to the next challenger. If nobody is waiting, you stay out until you choose to join. A full duel shows **Join playing queue**.
+- **Local controls.** The install package includes the Configure Controls entry. Players joining through the server can still use the console instructions under F5 → Miscellaneous.
+
 ## December 15, 2026 stability update
 
 - Network 1v1 and Golden Frag warmups wait for two players. If one leaves

@@ -166,6 +166,7 @@ function RefreshLobby(GUIComponent Sender)
     JoinRed.bVisible=Warmup; JoinBlue.bVisible=Warmup && Teams;
     JoinRed.Caption="Join Red"; JoinBlue.Caption="Join Blue";
     if(!Teams) JoinRed.Caption="Join match";
+    if(IsQueuedDuel() && Me.bOnlySpectator) JoinRed.bVisible=false;
     SetControlEnabled(JoinRed,Warmup && (Teams || Me.bOnlySpectator));
     SetControlEnabled(JoinBlue,Warmup && Teams);
     if(Lobby!=None)
@@ -241,7 +242,7 @@ function RefreshLobby(GUIComponent Sender)
     SpectateButton.Caption="Spectate";
     if(Me.bOnlySpectator)
     {
-        if(Warmup) SpectateButton.Caption="Join match";
+        if(Warmup && !(IsQueuedDuel() && Total>=2)) SpectateButton.Caption="Join match";
         else SpectateButton.Caption="Join playing queue";
     }
     U=class'UTComp_Util'.static.GetUTCompPRI(Me);

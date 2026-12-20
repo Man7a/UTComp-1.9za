@@ -57,17 +57,22 @@ function bool AllowBecomeActivePlayer(PlayerController P)
 function bool BecomeSpectator(PlayerController P)
 {
     local ZA_PlayerQueue Q;
+    local bool Accepted, WasActive;
 
     Q=GetPlayerQueue();
+    WasActive=P!=None && P.PlayerReplicationInfo!=None && !P.PlayerReplicationInfo.bOnlySpectator;
 
-    if(Q!=None && Q.bPromoting && P.PlayerReplicationInfo!=None && !P.PlayerReplicationInfo.bOnlySpectator)
+    if(Q!=None && Q.bPromoting && WasActive)
     {
         P.PlayerReplicationInfo.bOnlySpectator=true;
         NumSpectators++;
         NumPlayers=Max(0,NumPlayers-1);
         return true;
     }
-    return Super.BecomeSpectator(P);
+    Accepted=Super.BecomeSpectator(P);
+    if(Accepted && WasActive && Q!=None && Q.WaitingPlayers.Length>0)
+        Q.bRetryVacancy=true;
+    return Accepted;
 }
 
 function QueueSpectator(PlayerController P)
@@ -75,6 +80,14 @@ function QueueSpectator(PlayerController P)
     local ZA_PlayerQueue Q;
     Q=GetPlayerQueue();
     if(Q==None || Q.bPromoting) return;
+    // A voluntary warmup spectator cannot fill their own vacancy. With a
+    // challenger already waiting, keep the outgoing player next in line.
+    Q.SyncStatus();
+    if(InWarmup() && Q.WaitingPlayers.Length==0)
+    {
+        Q.Cancel(P);
+        return;
+    }
     Q.Enqueue(P);
     Q.SyncStatus();
     Q.TellQueuePosition(P);

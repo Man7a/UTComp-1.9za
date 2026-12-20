@@ -349,11 +349,14 @@ event PlayerTick(float deltatime)
             SetNetSpeed(RepInfo.MinNetSpeed);
     }
 
-    if(myHud!=None && myHud.bShowScoreBoard && !oldbShowScoreBoard)
+    if(myHud!=None)
     {
-        StatMine();
+        if(myHud.bShowScoreBoard && !oldbShowScoreBoard)
+        {
+            StatMine();
+        }
+        oldbShowScoreBoard=myHud.bShowScoreBoard;
     }
-    oldbShowScoreBoard=myHud.bShowScoreBoard;
 
     Super.PlayerTick(deltatime);
     UpdateFollowCamera(DeltaTime);
@@ -1230,8 +1233,7 @@ simulated function OpenRequestedMenu()
     // Open GUI pages outside the synchronous input-command callback.
     MenuRequestExpires=0;
     MenuName=UTCompMenuClass;
-    if(bRequestedVoteMenu || (UTCompPRI.CurrentVoteID!=255 &&
-       (!PlayerReplicationInfo.bOnlySpectator || IsInState('GameEnded'))))
+    if(bRequestedVoteMenu || (UTCompPRI.CurrentVoteID!=255 && !bDemoOwner))
         MenuName=UTCompVotingMenuClass;
     ClientOpenMenu(MenuName);
 }
@@ -1308,7 +1310,7 @@ exec function voteyes()
     {
         UTCompPRI.Vote=1;
         UTCompPRI.SetVoteMode(1);
-        if(PlayerReplicationInfo!=None && (!PlayerReplicationInfo.bOnlySpectator || PlayerReplicationInfo.bAdmin) && Level.TimeSeconds > LastBroadcastVoteTime)
+        if(PlayerReplicationInfo!=None && !bDemoOwner && UTV_BS_xPlayer(self)==None && Level.TimeSeconds > LastBroadcastVoteTime)
         {
             BroadcastVote(True);
             LastBroadcastVoteTime=Level.TimeSeconds + 5.0;
@@ -1322,7 +1324,7 @@ exec function VoteNo()
     {
         UTCompPRI.Vote=2;
         UTCompPRI.SetVoteMode(2);
-        if(PlayerReplicationInfo!=None && (!PlayerReplicationInfo.bOnlySpectator || PlayerReplicationInfo.bAdmin) && Level.TimeSeconds > LastBroadcastVoteTime)
+        if(PlayerReplicationInfo!=None && !bDemoOwner && UTV_BS_xPlayer(self)==None && Level.TimeSeconds > LastBroadcastVoteTime)
         {
             BroadcastVote(False);
             LastBroadcastVoteTime=Level.TimeSeconds + 5.0;
@@ -1860,7 +1862,7 @@ state spectating
 {
     event PlayerTick( float DeltaTime )
     {
-        Super.PlayerTick(DeltaTime);
+        Global.PlayerTick(DeltaTime);
         if (bRun == 1)
             GoToState('PlayerMousing');
     }
@@ -2009,9 +2011,9 @@ function bool IsValidVote(byte b, byte p, out string S, string S2)
     if(UTCompPRI==None)
         UTCompPRI=Class'UTComp_Util'.Static.GetUTCompPRI(PlayerReplicationInfo);
 
-    if(PlayerReplicationInfo==None || (PlayerReplicationInfo.bOnlySpectator && !PlayerReplicationInfo.bAdmin))
+    if(PlayerReplicationInfo==None || bDemoOwner || UTV_BS_xPlayer(self)!=None)
     {
-        ClientMessage("Sorry, only non-spectating players may call votes.");
+        ClientMessage("Sorry, you cannot call votes right now.");
         return false;
     }
     if(UTCompPRI==None || UTcompPRI.CurrentVoteID!=255)
@@ -3270,7 +3272,7 @@ state PlayerMousing extends Spectating
 
     event PlayerTick( float DeltaTime )
     {
-        Super.PlayerTick(DeltaTime);
+        Global.PlayerTick(DeltaTime);
         if (bRun == 0)
             GoToState('Spectating');
     }
