@@ -2,7 +2,7 @@
 
 class UTComp_ServerReplicationInfo extends ReplicationInfo;
 
-var bool bUseAirborneBalance,bDuelQueue;
+var bool bUseAirborneBalance,bDuelQueue,bDuelLive;
 var bool bEnableDodgeButton, bAllowDodgeButtonVoting;
 var bool bEnableVoting;
 var byte EnableBrightSkinsMode;
@@ -82,7 +82,7 @@ simulated function string GetActiveMapCycle()
 replication
 {
     reliable if(Role==Role_Authority)
-        WarmupSeconds,ActiveMapCycleParts,bDuelQueue,bUseAirborneBalance, bEnableVoting, EnableBrightSkinsMode, EnableHitSoundsMode,
+        WarmupSeconds,ActiveMapCycleParts,bDuelQueue,bDuelLive,bUseAirborneBalance, bEnableVoting, EnableBrightSkinsMode, EnableHitSoundsMode,
         bEnableClanSkins, bEnableTeamOverlay, bEnablePowerupsOverlay,
         bEnableWarmup, bEnableBrightskinsVoting,
         bEnableHitsoundsVoting, bEnableTeamOverlayVoting, bEnablePowerupsOverlayVoting,

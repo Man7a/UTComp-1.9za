@@ -2,6 +2,8 @@ class ZA_PlayerQueue extends Info;
 
 var array<PlayerController> WaitingPlayers, OutgoingPlayers;
 var bool bPromoting,bFinishedDuel,bRetryVacancy;
+var bool bRotateWinner; // Voted: the winner of this duel gives up the slot.
+var UTComp_ServerReplicationInfo ServerInfo;
 var float ReservationEnd;
 
 // Reconnects on the next map can arrive in any order. Keep FIFO order by identity.
@@ -145,6 +147,15 @@ function Timer()
     local ZA_ClassicDuel D;
     D=ZA_ClassicDuel(Level.Game);
     if(D==None || Level.NextURL!="" || bPromoting || D.bGameEnded) return;
+    if(Level.NetMode==NM_Standalone || D.InWarmup() || !D.GameReplicationInfo.bMatchHasBegun) D.bDuelLive=false;
+    else if(PlayingCount()>=2) D.bDuelLive=true;
+    if(ServerInfo==None)
+        foreach DynamicActors(class'UTComp_ServerReplicationInfo',ServerInfo) break;
+    if(ServerInfo!=None && ServerInfo.bDuelLive!=D.bDuelLive)
+    {
+        ServerInfo.bDuelLive=D.bDuelLive;
+        ServerInfo.NetUpdateTime=Level.TimeSeconds-1;
+    }
     if(ReservationEnd>0)
     {
         // Remote IDs may become available after PostLogin.
@@ -169,6 +180,12 @@ function Timer()
         SyncStatus();
         if(bRetryVacancy && WaitingPlayers.Length>0 && PlayingCount()+TravelPlayers.Length<D.MaxPlayers)
             ApplySwaps();
+    }
+    else if(D.bDuelLive && TravelPlayers.Length==0 && PlayingCount()<2)
+    {
+        // Do not leave a challenger watching one player until the time limit.
+        SyncStatus();
+        if(WaitingPlayers.Length>0) D.EndShortDuel();
     }
 }
 
@@ -235,10 +252,22 @@ function TellQueuePosition(PlayerController P)
 function FinishDuel(PlayerReplicationInfo Winner)
 {
     local Controller C;
+    local PlayerController Champion;
     if(bFinishedDuel) return;
     bFinishedDuel=true;
     SyncStatus();
     if(WaitingPlayers.Length==0) return;
+    if(bRotateWinner && Winner!=None) Champion=PlayerController(Winner.Owner);
+    bRotateWinner=false;
+    // After a forfeit one seat is already open, so rotating needs two challengers.
+    if(Champion!=None && !Winner.bOnlySpectator && (PlayingCount()>=Level.Game.MaxPlayers || WaitingPlayers.Length>1))
+    {
+        RemovePlayer(OutgoingPlayers,Champion);
+        OutgoingPlayers.Insert(0,1);
+        OutgoingPlayers[0]=Champion;
+        ApplySwaps();
+        return;
+    }
     // Voluntary offers take precedence over the automatic loser rotation.
     if(OutgoingPlayers.Length>0)
     {

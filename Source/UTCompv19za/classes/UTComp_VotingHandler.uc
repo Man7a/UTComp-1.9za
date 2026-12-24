@@ -21,6 +21,43 @@ var string CallingPlayer;
 
 var MutUTComp UTCompMutator;
 
+// A map or mode vote that passed during a live duel without both duelists.
+var byte HeldID, HeldSwitch, HeldSwitch2;
+var string HeldOptions, HeldOptionsAlt, HeldCycle;
+var bool bDuelistsAgreed, bPassedByAdmin;
+
+function bool DuelInProgress()
+{
+    return ZA_ClassicDuel(Level.Game)!=None && ZA_ClassicDuel(Level.Game).LiveDuel();
+}
+
+function HoldVote()
+{
+    HeldID=CurrentVoteID;
+    HeldSwitch=VoteSwitch;
+    HeldSwitch2=VoteSwitch2;
+    HeldOptions=sVotingOptions;
+    HeldOptionsAlt=sVotingOptionsAlt;
+    HeldCycle=ProposedCycle;
+    Level.Game.Broadcast(self,"Vote passed. The change happens when this duel ends.");
+}
+
+// True when the held vote has started a map change.
+function bool ApplyHeldVote()
+{
+    if(HeldID==255) return false;
+    CurrentVoteID=HeldID;
+    VoteSwitch=HeldSwitch;
+    VoteSwitch2=HeldSwitch2;
+    sVotingOptions=HeldOptions;
+    sVotingOptionsAlt=HeldOptionsAlt;
+    ProposedCycle=HeldCycle;
+    HeldID=255;
+    TakeActionOnVote(CurrentVoteID,VoteSwitch,sVotingOptions);
+    ResetVoting();
+    return Level.NextURL!="";
+}
+
 static function int MapCycleLimit()
 {
     return 15;
@@ -55,6 +92,8 @@ function bool StartVote(byte b, byte p, string Options, optional string Caller, 
     local string Cycle;
     if (b == 11 && (!UTCompMutator.bEnableVoting || !UTCompMutator.bAllowDodgeButtonVoting
         || p > 1 || (p == 1) == UTCompMutator.bEnableDodgeButton))
+        return false;
+    if (b == 12 && (!UTCompMutator.bEnableVoting || ZA_ClassicDuel(Level.Game) == None))
         return false;
     if(CurrentVoteID==255)
     {
@@ -91,7 +130,10 @@ function Timer()
 
     if(VoteInProgress() && !TimedOut() && VotePasses())
     {
-        TakeActionOnVote(CurrentVoteID, VoteSwitch, sVotingOptions);
+        if((CurrentVoteID==6 || CurrentVoteID==7) && DuelInProgress() && !bDuelistsAgreed && !bPassedByAdmin)
+            HoldVote();
+        else
+            TakeActionOnVote(CurrentVoteID, VoteSwitch, sVotingOptions);
         ResetVoting();
     }
 }
@@ -432,6 +474,12 @@ function TakeActionOnVote(byte VoteType, byte VoteSwitch, string Options)
         UTCompMutator.bForward=(VoteSwitch==1);
         UTCompMutator.default.bForward=(VoteSwitch==1);
     }
+    else if (VoteType == 12)
+    {
+        if(UTCompMutator.PlayerQueue!=None) UTCompMutator.PlayerQueue.bRotateWinner=true;
+        Level.Game.Broadcast(self,"The winner of this duel moves to the back of the queue.");
+        return;
+    }
     else if (VoteType == 11 && UTCompMutator.bAllowDodgeButtonVoting)
     {
         UTCompMutator.bEnableDodgeButton = VoteSwitch == 1;
@@ -616,20 +664,29 @@ function bool VotePasses()
     local float fTotalVoteNo;
     local float fTotalAbstained;
     local float fSpecAbstained;
-    local int ActiveVoters;
+    local int ActiveVoters, ActiveYes;
+    local bool bDuelistsOnly;
+
+    // Restarting a live duel is up to the two people playing it.
+    bDuelistsOnly=CurrentVoteID==5 && DuelInProgress();
+    bPassedByAdmin=bAdminBypassVote;
 
     for(C=Level.ControllerList; C!=None; C=C.NextController)
     {
         uPRI=None;
         PC=PlayerController(C);
-        if(PC!=None && C.PlayerReplicationInfo!=None && !PC.bDemoOwner && UTV_BS_xPlayer(PC)==None)
+        if(PC!=None && C.PlayerReplicationInfo!=None && !PC.bDemoOwner && UTV_BS_xPlayer(PC)==None
+            && !(bDuelistsOnly && C.PlayerReplicationInfo.bOnlySpectator))
         {
             uPRI=Class'UTComp_Util'.static.GetUTCompPRI(C.PlayerReplicationInfo);
         }
         if(uPRI!=None)
         {
             if(!C.PlayerReplicationInfo.bOnlySpectator)
+            {
                 ActiveVoters++;
+                if(uPRI.Vote==1) ActiveYes++;
+            }
             if(uPRI.Vote==1)
                 fTotalVoteYes+=1.0;
             else if(uPRI.Vote==2)
@@ -640,6 +697,7 @@ function bool VotePasses()
                 fSpecAbstained+=1.0;
         }
     }
+    bDuelistsAgreed=ActiveVoters>0 && ActiveYes==ActiveVoters;
     if(ActiveVoters==0)
         fTotalAbstained+=fSpecAbstained;
     UpdatePlayersOfTotal(fTotalVoteYes, fTotalVoteNo);
@@ -689,6 +747,7 @@ defaultproperties
      fVotingPercent=51.000000
      CurrentVoteID=255
      iOldVoteID=255
+     HeldID=255
      VoteSwitch=255
      bHidden=True
 }

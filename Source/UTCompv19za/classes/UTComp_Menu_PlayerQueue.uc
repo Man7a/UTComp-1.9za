@@ -1,6 +1,6 @@
 class UTComp_Menu_PlayerQueue extends UTComp_Menu_MainMenu;
 
-var automated GUIButton JoinButton,OutButton,CancelButton,TeamButton;
+var automated GUIButton JoinButton,OutButton,CancelButton,TeamButton,RotateButton;
 var automated GUILabel Explanation,Timing,PlayingLabel,WaitingLabel,WatchingLabel;
 var automated GUIListBox Playing,Waiting,Watchers;
 var string LastRoster;
@@ -11,6 +11,7 @@ function InitComponent(GUIController MyController,GUIComponent MyOwner)
     Super.InitComponent(MyController,MyOwner);
     foreach PlayerOwner().DynamicActors(class'ZA_AimLobby',Lobby) break;
     TeamButton.bVisible=Lobby!=None;
+    RotateButton.bVisible=Lobby==None;
     RefreshQueue(None);
     SetTimer(0.35,true);
 }
@@ -96,6 +97,12 @@ function bool QueueClick(GUIComponent Sender)
     else if(Sender==TeamButton)
     {
         Navigate(string(class'UTComp_Menu_AimLobby'));
+        return true;
+    }
+    else if(Sender==RotateButton)
+    {
+        BS_xPlayer(PlayerOwner()).CallVote(12,255,"");
+        Navigate();
         return true;
     }
     RefreshQueue(None);
@@ -215,4 +222,13 @@ defaultproperties
         OnClick=QueueClick
     End Object
     TeamButton=GUIButton'SwitchAimTeamButton'
+    Begin Object Class=GUIButton Name=RotateWinnerButton
+        Caption="Call vote: winner sits out next duel"
+        WinTop=0.744
+        WinLeft=0.370000
+        WinWidth=0.480000
+        WinHeight=0.047250
+        OnClick=QueueClick
+    End Object
+    RotateButton=GUIButton'RotateWinnerButton'
 }

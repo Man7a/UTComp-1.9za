@@ -63,6 +63,7 @@ var float PowerupCountdownOffset;
 
 var config bool bAlwaysShowPowerups;
 var BS_xPlayer PC;
+var ZA_VictoryView Showcase;
 var UTComp_PRI uPRI;
 var PlayerReplicationInfo PRI;
 var int numPlayersRed;
@@ -75,6 +76,8 @@ var float MousePosX, MousePosY;
 
 event NotifyLevelChange()
 {
+        if(Showcase!=None) Showcase.Release();
+        Showcase=None;
         Master.RemoveInteraction(self);
 }
 
@@ -335,6 +338,17 @@ function DrawMatchPrompt(Canvas C)
 function PostRender( canvas Canvas )
 {
    local int i, numplayers;
+
+   if(Showcase!=None)
+   {
+       if(Showcase.V!=None && !Showcase.V.bDeleteMe && PC!=None && !PC.bDeleteMe && !PC.Level.bLevelChange)
+       {
+           Showcase.Render(Canvas);
+           return;
+       }
+       Showcase.Release();
+       Showcase=None;
+   }
 
    if(PC==None || PC.myHUD==None || PC.myHUD.bShowScoreBoard || PC.myHUD.bShowLocalStats) return;
    DrawMatchPrompt(Canvas);

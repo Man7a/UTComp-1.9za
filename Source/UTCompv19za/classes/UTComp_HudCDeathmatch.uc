@@ -414,6 +414,12 @@ simulated function DrawClockCaption(Canvas C,string Caption,float RowOffset)
     C.SetPos(SavedX,SavedY);
 }
 
+simulated event PostRender(Canvas C)
+{
+    if(!bShowScoreBoard && !bShowLocalStats && class'ZA_VictoryView'.static.OnStage(PlayerOwner)) return;
+    Super.PostRender(C);
+}
+
 defaultproperties
 {
 }

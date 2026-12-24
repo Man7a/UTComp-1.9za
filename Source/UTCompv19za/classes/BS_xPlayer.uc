@@ -1,6 +1,6 @@
 /*
 UTComp - UT2004 Mutator
-Copyright (C) 2004-2005 Aaron Everitt & Jo?l Moffatt
+Copyright (C) 2004-2005 Aaron Everitt & Joël Moffatt
 
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
@@ -138,7 +138,7 @@ replication
         ServerNextPlayer, ServerGoToPlayer, ServerFindNextNode,
         serverfindprevnode, servergotonode, ServerGoToWepBase, speclockRed, speclockBlue, ServerGoToTarget;
     reliable if(Role<Role_Authority)
-        ServerAdminReady, BroadCastVote, BroadCastReady, CallVote, BeginCycleVote, AddCycleVoteMap, SubmitCycleVote;
+        ServerVictoryPose, ServerAdminReady, BroadCastVote, BroadCastReady, CallVote, BeginCycleVote, AddCycleVoteMap, SubmitCycleVote;
 
     unreliable if(role < Role_Authority)
         RequestStats, RequestCTFStats;
@@ -157,6 +157,24 @@ replication
 
     reliable if(Role == ROLE_Authority)
         ClientResetNetcode;        
+}
+
+function ServerVictoryPose(ZA_Victory Stage,byte Index)
+{
+    if(Stage!=None && Level.Game!=None && Level.Game.bGameEnded)
+        Stage.RequestPose(PlayerReplicationInfo,Index);
+}
+
+exec function Taunt(name Sequence)
+{
+    if(Overlay!=None && Overlay.Showcase!=None && Overlay.Showcase.Request(Sequence,false)) return;
+    Super.Taunt(Sequence);
+}
+
+exec function RandomTaunt()
+{
+    if(Overlay!=None && Overlay.Showcase!=None && Overlay.Showcase.Request('',true)) return;
+    Super.RandomTaunt();
 }
 
 simulated function SaveSettings()
@@ -2024,7 +2042,7 @@ function bool IsValidVote(byte b, byte p, out string S, string S2)
     if(uWarmup==None)
         foreach DynamicActors(class'UTComp_Warmup', uWarmup)
             break;
-    if(b>11 || b<0)
+    if(b>12 || b<0)
     {
         ClientMessage("An Error occured, this is an invalid vote");
         return false;

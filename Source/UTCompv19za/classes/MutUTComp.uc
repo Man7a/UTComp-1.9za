@@ -100,6 +100,8 @@ var UTComp_OverlayUpdate OverlayClass;
 var UTComp_VotingHandler VotingClass;
 var UTComp_Warmup WarmupClass;
 var bool bHasInteraction;
+var ZA_Victory Podium;
+var config byte VictoryShowcaseMode;
 
 var string origcontroller;
 var class<PlayerController> origcclass;
@@ -644,12 +646,24 @@ function SetupStats()
  }
 
 
+function bool UseVictoryShowcase()
+{
+    if(VictoryShowcaseMode!=1) return VictoryShowcaseMode==2;
+    return Level.Game.Class==class'xDeathMatch' || Level.Game.IsA('ZA_ClassicDuel')
+        || Level.Game.IsA('UTComp_AimArenaDoubles');
+}
+
 simulated function Tick(float DeltaTime)
 {
     local PlayerController PC;
     local Mutator M;
     local int x;
 
+    if(Role==ROLE_Authority && Level.Game!=None && Level.Game.bGameEnded && Podium==None && UseVictoryShowcase())
+    {
+        Podium=Spawn(class'ZA_Victory');
+        if(Podium!=None) Podium.Capture();
+    }
     if(Level.NetMode==NM_DedicatedServer)
     {
         if(bEnhancedNetCodeEnabledAtStartOfMap)
@@ -690,10 +704,10 @@ simulated function Tick(float DeltaTime)
         return;
     PC=Level.GetLocalPlayerController();
 
-    if(PC!=None)
+    if(BS_xPlayer(PC)!=None && PC.Player!=None && PC.Player.InteractionMaster!=None && !Level.bLevelChange)
     {
         BS_xPlayer(PC).Overlay = UTComp_Overlay(PC.Player.InteractionMaster.AddInteraction(string(class'UTComp_Overlay'), PC.Player));
-        bHasInteraction=True;
+        bHasInteraction=BS_xPlayer(PC).Overlay!=None;
         class'DamTypeLinkShaft'.default.bSkeletize=false;
     }
 }
@@ -1496,6 +1510,7 @@ simulated function string StripIllegalWindowsCharacters(string S)
 static function FillPlayInfo (PlayInfo PlayInfo)
 {
 	PlayInfo.AddClass(Default.Class);
+    PlayInfo.AddSetting("UTComp Settings", "VictoryShowcaseMode", "Victory Showcase", 1, 1, "Select", "0;Original ending;1;FFA, Duels and Aim Arena;2;All modes");
     PlayInfo.AddSetting("UTComp Settings", "EnableBrightSkinsMode", "Brightskins Mode", 1, 1, "Select", "0;Disabled;1;Epic Style;2;BrighterEpic Style;3;UTComp Style ");
     PlayInfo.AddSetting("UTComp Settings", "EnableHitSoundsMode", "Hitsounds Mode", 1, 1, "Select", "0;Disabled;1;Line Of Sight;2;Everywhere");
     PlayInfo.AddSetting("UTComp Settings", "bEnableWarmup", "Enable Warmup", 1, 1, "Check");
@@ -1533,7 +1548,8 @@ static event string GetDescriptionText(string PropName)
 {
 	switch (PropName)
 	{
-		case "bEnableWarmup": return "Check this to enable Warmup.";
+		case "VictoryShowcaseMode": return "Show winner portraits and taunts in selected modes or all games.";
+        case "bEnableWarmup": return "Check this to enable Warmup.";
 		case "bEnableDoubleDamage": return "Check this to enable the double damage.";
 	    case "EnableBrightSkinsMode": return "Sets the server-forced brightskins mode.";
 	    case "EnableHitSoundsMode": return "Sets the server-Forced hitsound mode.";
@@ -1619,6 +1635,12 @@ function Reset()
 {
     local Controller C;
 
+    if(Podium!=None)
+    {
+        Podium.Destroy();
+        Podium=None;
+    }
+
     // remove all Timestamp_pawn from clients
     for(C = Level.ControllerList;C != None;C = C.NextController)
     {
@@ -1643,6 +1665,7 @@ function Reset()
 
 defaultproperties
 {
+     VictoryShowcaseMode=1
      bAddToServerPackages=True
      bEnableVoting=True
      bEnableBrightskinsVoting=True

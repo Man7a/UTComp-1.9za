@@ -255,6 +255,12 @@ simulated function DrawTimer(Canvas C)
 	DrawNumericTileWidget( C, TimerSeconds, DigitsBig);
 }
 
+simulated event PostRender(Canvas C)
+{
+    if(!bShowScoreBoard && !bShowLocalStats && class'ZA_VictoryView'.static.OnStage(PlayerOwner)) return;
+    Super.PostRender(C);
+}
+
 defaultproperties
 {
 }

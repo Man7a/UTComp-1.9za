@@ -4,6 +4,8 @@ class UTComp_GoldenDuel extends ZA_ClassicDuel;
 var ZA_GoldenInfo GoldenInfo;
 var bool bGoldenFrag, bHadTwoPlayers;
 var int GoldenFragTarget;
+var string WinningShot, LastShot;
+var PlayerReplicationInfo LastScorer;
 
 function bool BecomeSpectator(PlayerController P)
 {
@@ -97,6 +99,9 @@ function UpdateGoldenClock()
 
 function ResetGoldenMatch()
 {
+    LastScorer=None;
+    WinningShot="";
+    LastShot="";
     bGoldenFrag=false;
     bHadTwoPlayers=false;
     GoldenFragTarget=0;
@@ -131,14 +136,26 @@ function BeginGoldenFrag()
 function CheckScore(PlayerReplicationInfo Scorer)
 {
     local int High,Low;
+    local Controller C;
+    local UTComp_PRI U;
     if (bGameEnded || InWarmup())
         return;
     if (GameRulesModifiers!=None && GameRulesModifiers.CheckScore(Scorer))
         return;
+    if(GetDuelScores(High,Low)==2)
+        for(C=Level.ControllerList;C!=None;C=C.NextController)
+            if(C.bIsPlayer && C.PlayerReplicationInfo!=None && !C.PlayerReplicationInfo.bOnlySpectator)
+            {
+                U=class'UTComp_Util'.static.GetUTCompPRI(C.PlayerReplicationInfo);
+                if(U!=None) U.LargestDeficit=Max(U.LargestDeficit,High-int(C.PlayerReplicationInfo.Score));
+            }
     if (bGoldenFrag)
     {
         if (Scorer!=None && Scorer.Score>=GoldenFragTarget)
+        {
+            if(Scorer==LastScorer) WinningShot=LastShot;
             EndGame(Scorer,"GoldenFrag");
+        }
     }
     else if (GetDuelScores(High,Low)>=2 && CalculateRemaining(TimeLimit,ElapsedTime,High,Low)==0)
         BeginGoldenFrag();
@@ -155,7 +172,8 @@ function bool CheckEndGame(PlayerReplicationInfo Winner, string Reason)
 function EndGame(PlayerReplicationInfo Winner, string Reason)
 {
     // DeathMatch.EndGame accepts only its built-in reason strings.
-    if (Reason ~= "GoldenFrag" || Reason ~= "Forfeit")
+    // ZA_ClassicDuel translates Forfeit.
+    if (Reason ~= "GoldenFrag")
         Super.EndGame(Winner,"triggered");
     else
         Super.EndGame(Winner,Reason);

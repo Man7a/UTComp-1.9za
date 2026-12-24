@@ -182,6 +182,12 @@ simulated function OldDrawCrosshair(Canvas C)
 	DrawEnemyName(C);
 }
 
+simulated event PostRender(Canvas C)
+{
+    if(!bShowScoreBoard && !bShowLocalStats && class'ZA_VictoryView'.static.OnStage(PlayerOwner)) return;
+    Super.PostRender(C);
+}
+
 DefaultProperties
 {
 

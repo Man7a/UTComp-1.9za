@@ -2,6 +2,7 @@
 
 class UTComp_PRI extends LinkedReplicationInfo;
 
+var int LargestDeficit;
 var int PickedUpFifty;
 var int PickedUpHundred;
 var int PickedUpAmp;
@@ -183,7 +184,7 @@ function CallVote(byte b, byte switch, string Options, optional string Caller, o
     local UTComp_VotingHandler uVote;
     local Controller C;
 
-    if (b == 11)
+    if (b == 11 || b == 12)
     {
         C = Controller(Owner);
         if (C == None || C.PlayerReplicationInfo == None
@@ -264,6 +265,7 @@ function ClearStats()
     PickedUpKeg=0;
     PickedUpAdren=0;
     RealKills=0;
+    LargestDeficit=0;
     TotalDamageG=0;
 }
 

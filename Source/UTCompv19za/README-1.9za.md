@@ -2,6 +2,23 @@
 
 Custom UT2004 build for Manta. Package: `UTCompv19za`.
 
+## Victory showcase
+
+Choose **Victory Showcase** in UTComp Settings or set `VictoryShowcaseMode` under `[UTCompv19za.MutUTComp]` in `UTComp19za.ini` on the server.
+
+- `0` keeps the original ending.
+- `1` (default) shows winners in standard free-for-all Deathmatch, classic 1v1, Golden Frag and Aim Arena.
+- `2` enables the showcase in all modes. Larger teams feature two winners and rotating roster pages.
+
+A winner can use existing `Taunt` or `RandomTaunt` binds to interrupt the automatic celebration or restart a gesture. Both featured teammates can do this independently. Spectators see the gestures too. Very rapid inputs can merge into the latest gesture on remote clients. The scoreboard and match lobby remain available. The server controls the time until the next map as usual.
+
+## December 24, 2026 duel and voting update
+
+- **Forfeits always count.** In Golden Frag and 1v1, **F5 → Match lobby → Forfeit and spectate** gives the opponent the win, even when the score is tied. The next player in the queue plays the next duel. Disconnecting during a live duel counts as a forfeit too.
+- **No more empty duels.** If one player is left in a live duel while someone is waiting, the duel ends so the next one can start.
+- **Spectators can still vote.** During a live duel only the two players can vote for a restart. A map or mode vote takes effect immediately if both players agree. Otherwise it waits until the duel ends. An admin can still pass a vote immediately.
+- **Winner sits out.** Anyone can call this vote from **F5 → Match lobby → Queue / substitutions**. If it passes, the winner goes to the back of the queue after the current duel.
+
 ## December 20, 2026 spectator fix
 
 - **F5 while spectating.** Open the match lobby, check the queue and navigate voting after joining as a spectator or stepping out of a match.

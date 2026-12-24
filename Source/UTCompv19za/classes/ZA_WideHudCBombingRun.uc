@@ -38,6 +38,7 @@ simulated final function DrawSpriteTileWidget(Canvas C, SpriteWidget W)
 {
 	
     if(!UseWideHUD()) { DrawSpriteWidget(C,W); return; }
+    if(W.WidgetTexture==None) return;
     // Warmup ammo can exceed MaxAmmo; never sample outside the atlas region.
     if(W.ScaleMode!=SM_None)
     {

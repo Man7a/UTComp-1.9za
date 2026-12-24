@@ -34,7 +34,11 @@ function bool HandleRestartGame()
     local array<string> Maps;
     local string Current;
     local int I;
+    local UTComp_VotingHandler Voting;
     if(Level.Game.bGameEnded && UTCompMutator!=None && UTCompMutator.HoldEmptyRestart()) return true;
+    if(Level.Game.bGameEnded && Level.NextURL=="")
+        foreach DynamicActors(class'UTComp_VotingHandler',Voting)
+            if(Voting.ApplyHeldVote()) return true;
     if(MapCycle=="" || MapCycle~="off" || !Level.Game.bGameEnded) return Super.HandleRestartGame();
     if(bCycleTravelling || Level.NextURL!="") return true;
     Split(MapCycle,",",Maps);
@@ -283,6 +287,13 @@ function bool PreventDeath(Pawn Victim, Controller Killer, class<DamageType> dam
     local bool preventDeath;
     preventDeath = Super.PreventDeath(Victim, Killer, damageType, HitLocation);
 
+    if(!preventDeath && UTComp_GoldenDuel(Level.Game)!=None && Killer!=None && Killer.Pawn!=Victim)
+    {
+        UTComp_GoldenDuel(Level.Game).LastScorer=Killer.PlayerReplicationInfo;
+        UTComp_GoldenDuel(Level.Game).LastShot="";
+        if(class<WeaponDamageType>(damageType)!=None && class<WeaponDamageType>(damageType).default.WeaponClass!=None)
+            UTComp_GoldenDuel(Level.Game).LastShot=class<WeaponDamageType>(damageType).default.WeaponClass.default.ItemName;
+    }
     if (preventDeath || !Level.Game.IsA('xCTFGame'))
         return preventDeath;
 

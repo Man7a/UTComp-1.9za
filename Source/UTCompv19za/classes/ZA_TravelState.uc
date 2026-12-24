@@ -19,6 +19,8 @@ static function string MapName(string URL)
 {
     local int Separator;
     Separator=InStr(URL,"?");
-    if(Separator>=0) return Left(URL,Separator);
+    if(Separator>=0) URL=Left(URL,Separator);
+    // The stock map rotation travels with the file extension; Level names never have it.
+    if(Right(URL,4) ~= ".ut2") URL=Left(URL,Len(URL)-4);
     return URL;
 }

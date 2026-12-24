@@ -1,5 +1,11 @@
 class ZA_ClassicDuel extends xDeathMatch;
 
+// True once two players have fought on a server since the last warmup.
+var bool bDuelLive;
+// The victory screen still needs the player who left; spectating clears their score.
+var string QuitterName, QuitterModel;
+var int QuitterScore;
+
 event InitGame(string Options,out string Error)
 {
     Super.InitGame(Options,Error);
@@ -69,10 +75,45 @@ function bool BecomeSpectator(PlayerController P)
         NumPlayers=Max(0,NumPlayers-1);
         return true;
     }
+    RememberQuitter(P);
     Accepted=Super.BecomeSpectator(P);
     if(Accepted && WasActive && Q!=None && Q.WaitingPlayers.Length>0)
         Q.bRetryVacancy=true;
     return Accepted;
+}
+
+function bool LiveDuel()
+{
+    return bDuelLive && !bGameEnded && !InWarmup();
+}
+
+function RememberQuitter(Controller C)
+{
+    if(!LiveDuel() || C==None || C.PlayerReplicationInfo==None || C.PlayerReplicationInfo.bOnlySpectator) return;
+    QuitterName=C.PlayerReplicationInfo.PlayerName;
+    QuitterModel=C.PlayerReplicationInfo.CharacterName;
+    QuitterScore=int(C.PlayerReplicationInfo.Score);
+}
+
+function EndGame(PlayerReplicationInfo Winner, string Reason)
+{
+    // The stock tie check still counts the player who just left. LastMan skips it,
+    // so a forfeit at level scores ends the duel too.
+    if(Reason ~= "Forfeit") Reason="LastMan";
+    Super.EndGame(Winner,Reason);
+}
+
+// Called when a live duel is short of players and somebody is waiting to play.
+function EndShortDuel()
+{
+    local Controller C;
+    for(C=Level.ControllerList;C!=None;C=C.NextController)
+        if(C.bIsPlayer && !C.bDeleteMe && C.PlayerReplicationInfo!=None && !C.PlayerReplicationInfo.bOnlySpectator)
+        {
+            EndGame(C.PlayerReplicationInfo,"Forfeit");
+            return;
+        }
+    RestartGame();
 }
 
 function QueueSpectator(PlayerController P)
@@ -104,6 +145,8 @@ function StartMatch()
     local ZA_PlayerQueue Q;
     Q=GetPlayerQueue();
     if(Q!=None) Q.bFinishedDuel=false;
+    bDuelLive=false;
+    QuitterName="";
     Super.StartMatch();
 }
 
@@ -113,6 +156,7 @@ function Logout(Controller Exiting)
     Q=GetPlayerQueue();
     if(Q!=None && Exiting.PlayerReplicationInfo!=None && !Exiting.PlayerReplicationInfo.bOnlySpectator)
         Q.bRetryVacancy=true;
+    RememberQuitter(Exiting);
     Super.Logout(Exiting);
 }
 

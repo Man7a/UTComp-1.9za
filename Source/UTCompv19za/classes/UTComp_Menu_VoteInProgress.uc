@@ -32,6 +32,7 @@ event Opened(GUIComponent Sender)
          case 9:  l_Vote[2].Caption="Change Enhanced Netcode Mode"; break;
          case 10:  l_Vote[2].Caption="Change Forward Mode"; break;
          case 11:  l_Vote[2].Caption="Change Dodge Button"; break;
+         case 12:  l_Vote[2].Caption="Move this duel's winner to the back of the queue"; break;
          default:  l_Vote[2].Caption=""; break;
      }
      if(BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID!=6 && BS_xPlayer(PlayerOwner()).UTCompPRI.CurrentVoteID!=7)

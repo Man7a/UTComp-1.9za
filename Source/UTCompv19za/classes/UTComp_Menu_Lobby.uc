@@ -20,7 +20,9 @@ function bool IsQueuedDuel()
 
 function bool ForfeitApplies()
 {
-    return Golden!=None && Golden.bForfeitOnSpectate && !PlayerOwner().PlayerReplicationInfo.bOnlySpectator;
+    if(PlayerOwner().PlayerReplicationInfo.bOnlySpectator) return false;
+    if(Golden!=None) return Golden.bForfeitOnSpectate;
+    return IsQueuedDuel() && ServerInfo.bDuelLive;
 }
 
 function InitComponent(GUIController C,GUIComponent O)

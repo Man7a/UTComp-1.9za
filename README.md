@@ -1,8 +1,16 @@
 # UTComp 1.9za
 
-An unofficial community build based on [UTComp 1.8c](https://github.com/Deaod/UTComp) for Unreal Tournament 2004. The December 20, 2026 update keeps the UTComp 1.9za name and settings.
+An unofficial community build based on [UTComp 1.8c](https://github.com/Deaod/UTComp) for Unreal Tournament 2004. The December 24, 2026 update keeps the UTComp 1.9za name and settings.
 
 [Download the install package and matching source](https://github.com/Man7a/UTComp-1.9za/releases/latest)
+
+## December 24, 2026 duel and voting update
+
+- **Forfeits always count.** In Golden Frag and 1v1, **F5 → Match lobby → Forfeit and spectate** gives the opponent the win, even when the score is tied. The next player in the queue plays the next duel. Disconnecting during a live duel counts as a forfeit too.
+- **No more empty duels.** If one player is left in a live duel while someone is waiting, the duel ends so the next one can start.
+- **Spectators can still vote.** During a live duel only the two players can vote for a restart. A map or mode vote takes effect immediately if both players agree. Otherwise it waits until the duel ends. An admin can still pass a vote immediately.
+- **Winner sits out.** Anyone can call this vote from **F5 → Match lobby → Queue / substitutions**. If it passes, the winner goes to the back of the queue after the current duel.
+- **Victory Showcase.** The winner's portrait turns into their character with a celebration and match stats. Set `VictoryShowcaseMode` to `0` in `[UTCompv19za.MutUTComp]` for the original endings, `1` (default) for free-for-all, 1v1, Golden Frag and Aim Arena, or `2` for all modes.
 
 ## December 20, 2026 spectator fix
 
