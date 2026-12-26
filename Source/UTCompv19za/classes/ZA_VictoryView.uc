@@ -644,6 +644,47 @@ function Teams()
     }
 }
 
+// The regular HUD is skipped on this screen, so draw its messages and typing
+// line here with their usual font and colours. The normal position would cover
+// the award panel, so they move down into the free lower left corner.
+function Chat()
+{
+    local HUD H;
+    local int i,N;
+    local byte Dark;
+    local float W,L,Widest,K,X,Y;
+    H=PC.myHUD;
+    C.FontScaleX=1;
+    C.FontScaleY=1;
+    C.Font=H.GetConsoleFont(C);
+    C.StrLen("A",W,L);
+    for(i=0;i<Min(H.ConsoleMessageCount,8);i++)
+    {
+        if(H.TextMessages[i].Text=="" || H.TextMessages[i].MessageLife<PC.Level.TimeSeconds) continue;
+        C.StrLen(Plain(H.TextMessages[i].Text,Dark),W,L);
+        Widest=FMax(Widest,W);
+        N++;
+    }
+    if(N>0)
+    {
+        C.DrawColor=Slate;
+        C.DrawColor.A=120;
+        C.SetPos(4*S,C.SizeY-L*(N+1)-8*S);
+        C.DrawTile(Texture'Engine.WhiteSquareTexture',FMin(C.SizeX-8*S,Widest+12*S),L*N+5*S,0,0,1,1);
+    }
+    // Undo the HUD's own safe-area scaling so both lines start at the same corner.
+    X=H.ConsoleMessagePosX;
+    Y=H.ConsoleMessagePosY;
+    K=FMax(0.1,H.HudCanvasScale);
+    H.ConsoleMessagePosX=(10*S/C.SizeX-(1-K)*0.5)/K;
+    H.ConsoleMessagePosY=(1-4*S/C.SizeY-(1-K)*0.5)/K;
+    H.DisplayMessages(C);
+    if(H.PlayerConsole!=None && H.PlayerConsole.bTyping)
+        H.DrawTypingPrompt(C,H.PlayerConsole.TypedStr,H.PlayerConsole.TypedStrPos);
+    H.ConsoleMessagePosX=X;
+    H.ConsoleMessagePosY=Y;
+}
+
 function Render(Canvas Screen)
 {
     local float FX,FY,CX,CY,AX,AY,PX,PY;
@@ -682,10 +723,15 @@ function Render(Canvas Screen)
     if(V.Mode==1 || V.Mode==3) Duel();
     else if(V.Mode==2) Teams();
     else Podium();
-    Label("SCOREBOARD",92,694,16,170,White);
-    Label("MATCH LOBBY",335,694,16,170,White);
-    Panel(24,677,60,34,Silver); Panel(267,677,60,34,Silver);
-    Label(ScoreKey,54,694,18,44,Gold,1); Label(LobbyKey,297,694,18,44,Gold,1);
+    // Chat owns the lower left corner. The key hints make room while typing.
+    if(PC.myHUD.PlayerConsole==None || !PC.myHUD.PlayerConsole.bTyping)
+    {
+        Label("SCOREBOARD",862,694,16,170,White);
+        Label("MATCH LOBBY",1105,694,16,170,White);
+        Panel(794,677,60,34,Silver); Panel(1037,677,60,34,Silver);
+        Label(ScoreKey,824,694,18,44,Gold,1); Label(LobbyKey,1067,694,18,44,Gold,1);
+    }
+    Chat();
     C.Font=Old; C.DrawColor=Prev; C.Style=Style;
     C.FontScaleX=FX; C.FontScaleY=FY; C.ClipX=CX; C.ClipY=CY;
     C.OrgX=AX; C.OrgY=AY; C.SetPos(PX,PY);

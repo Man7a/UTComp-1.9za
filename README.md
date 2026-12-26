@@ -1,8 +1,12 @@
 # UTComp 1.9za
 
-An unofficial community build based on [UTComp 1.8c](https://github.com/Deaod/UTComp) for Unreal Tournament 2004. The December 24, 2026 update keeps the UTComp 1.9za name and settings.
+An unofficial community build based on [UTComp 1.8c](https://github.com/Deaod/UTComp) for Unreal Tournament 2004. The December 26, 2026 update keeps the UTComp 1.9za name and settings.
 
 [Download the install package and matching source](https://github.com/Man7a/UTComp-1.9za/releases/latest)
+
+## December 26, 2026 victory chat
+
+- **Chat on the victory screen.** Use your normal chat key to type while the winner is shown. You can see what you type, and messages appear in the lower left corner for players and spectators. The scoreboard and match lobby key hints are now on the right.
 
 ## December 24, 2026 duel and voting update
 

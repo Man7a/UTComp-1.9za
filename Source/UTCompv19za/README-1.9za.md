@@ -12,6 +12,10 @@ Choose **Victory Showcase** in UTComp Settings or set `VictoryShowcaseMode` unde
 
 A winner can use existing `Taunt` or `RandomTaunt` binds to interrupt the automatic celebration or restart a gesture. Both featured teammates can do this independently. Spectators see the gestures too. Very rapid inputs can merge into the latest gesture on remote clients. The scoreboard and match lobby remain available. The server controls the time until the next map as usual.
 
+## December 26, 2026 victory chat
+
+- **Chat on the victory screen.** Use your normal chat key to type while the winner is shown. You can see what you type, and messages appear in the lower left corner for players and spectators. The scoreboard and match lobby key hints are now on the right.
+
 ## December 24, 2026 duel and voting update
 
 - **Forfeits always count.** In Golden Frag and 1v1, **F5 → Match lobby → Forfeit and spectate** gives the opponent the win, even when the score is tied. The next player in the queue plays the next duel. Disconnecting during a live duel counts as a forfeit too.
